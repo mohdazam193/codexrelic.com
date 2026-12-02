@@ -1773,11 +1773,86 @@ body::after {
   transition: all var(--t-fast);
 }
 
-.copy-badge-btn:hover {
+}
+
+/* ============================================================
+   18.1 CERTIFICATE SUITE & CONVERTERS STYLES
+   ============================================================ */
+
+.cert-drop-zone {
+  border: 2px dashed var(--c-border);
+  border-radius: var(--r-sm);
+  padding: var(--sp-4);
+  text-align: center;
+  background: var(--c-surface);
+  cursor: pointer;
+  transition: all var(--t-fast);
+  margin-bottom: var(--sp-3);
+  position: relative;
+}
+
+.cert-drop-zone:hover,
+.cert-drop-zone.dragover {
+  border-color: var(--c-accent);
+  background: var(--c-accent-dim);
+}
+
+.cert-file-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--c-accent-dim);
+  border: 1px solid var(--c-accent);
+  color: var(--c-accent);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 3px 10px;
+  border-radius: var(--r-full);
+  margin-top: var(--sp-2);
+}
+
+.cert-quick-copy-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: 8px 12px;
+  margin-bottom: var(--sp-3);
+  font-size: 0.82rem;
+}
+
+.cert-tab-subnav {
+  display: flex;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--c-border);
+  padding-bottom: var(--sp-2);
+}
+
+.cert-subnav-btn {
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  border-radius: var(--r-sm);
+  color: var(--c-text-muted);
+  border: 1px solid transparent;
+  transition: all var(--t-fast);
+  cursor: pointer;
+}
+
+.cert-subnav-btn:hover {
+  color: var(--c-text);
+  background: var(--c-card-hover);
+}
+
+.cert-subnav-btn.active {
+  color: var(--c-accent);
   background: var(--c-accent-dim);
   border-color: var(--c-accent);
-  color: var(--c-accent);
+  font-weight: 600;
 }
+
 
 /* ============================================================
    19. CONTACT & COMMS STYLES (Redesigned Modern 2-Col Layout)
