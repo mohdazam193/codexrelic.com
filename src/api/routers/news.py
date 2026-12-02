@@ -1,61 +1,130 @@
-import time
-import feedparser
-from fastapi import APIRouter
-from api.core.logger import logger
-from api.core.config import CVE_FEED_URL
+from datetime import datetime
+from typing import Optional
+
+from fastapi import APIRouter, Query
+
+from api.tasks.cve_feed import (
+    MANUAL_REFRESH_COOLDOWN_SECONDS,
+    load_cve_feed,
+    refresh_cve_feed,
+)
 from api.tasks.tech_news import load_tech_news
 
 router = APIRouter(prefix="/api")
 
-cve_cache = {"data": [], "last_updated": 0}
-CACHE_TTL = 3600  # 1 hour
+
+async def _get_or_populate_cves() -> dict:
+    data = load_cve_feed()
+    if not data.get("cves"):
+        data = await refresh_cve_feed(force=True)
+    return data
+
 
 @router.get("/cve-news")
-def get_cve_news():
-    current_time = time.time()
-    if cve_cache["data"] and (current_time - cve_cache["last_updated"] < CACHE_TTL):
-        return cve_cache["data"]
+async def get_cve_news():
+    """Return top 15 highest-priority CVEs for the bottom ticker."""
+    data = await _get_or_populate_cves()
+    cves = data.get("cves", [])
 
-    try:
-        feed = feedparser.parse(CVE_FEED_URL)
-        news_items = []
-        for entry in feed.entries:
-            desc = entry.get("description", entry.get("summary", "")).lower()
-            score = 0
-            
-            if any(k in desc for k in ["remote code execution", "rce", "buffer overflow", "sql injection"]):
-                score += 3
-            elif any(k in desc for k in ["critical", "authentication bypass", "privilege escalation"]):
-                score += 2
-            elif any(k in desc for k in ["high", "denial of service", "dos", "cross-site scripting", "xss"]):
-                score += 1
-                
-            snippet = entry.get("description", entry.get("summary", ""))
-            first_sentence = snippet.split(". ")[0][:70]
-            display_title = f"{entry.title}: {first_sentence}..." if snippet else entry.title
-                
-            news_items.append({
-                "title": display_title,
-                "link": entry.link,
-                "score": score
-            })
-            
-        news_items.sort(key=lambda x: x.get("score", 0), reverse=True)
-        news_items = news_items[:15]
-        
-        if news_items:
-            cve_cache["data"] = news_items
-            cve_cache["last_updated"] = current_time
-            return news_items
-    except Exception as e:
-        logger.error(f"Error fetching CVE RSS feed: {e}")
-        
-    return cve_cache["data"]
+    # Prioritize actively exploited & highest priority score for ticker
+    ranked = sorted(
+        cves,
+        key=lambda c: (
+            1 if c.get("actively_exploited") else 0,
+            c.get("priority_score", 0),
+            c.get("date_added", ""),
+        ),
+        reverse=True,
+    )[:15]
+
+    return [
+        {
+            "id": item.get("id"),
+            "title": f"{item.get('id')} [{item.get('severity')}] — {item.get('title')}",
+            "link": item.get("nvd_link") or "cve.html",
+            "score": item.get("priority_score", 0),
+            "severity": item.get("severity", "HIGH"),
+            "actively_exploited": item.get("actively_exploited", False),
+        }
+        for item in ranked
+    ]
+
+
+@router.get("/cves")
+async def get_priority_cves(
+    severity: Optional[str] = Query(default=None, description="Filter by CRITICAL or HIGH"),
+    kev_only: bool = Query(default=False, description="Only CISA Known Exploited Vulnerabilities"),
+    ransomware_only: bool = Query(default=False, description="Only ransomware-linked CVEs"),
+    q: Optional[str] = Query(default=None, description="Search query for CVE ID, vendor, product, or description"),
+):
+    """Return high-priority CVEs with summary stats and optional filtering."""
+    data = await _get_or_populate_cves()
+    items = data.get("cves", [])
+
+    if severity:
+        sev_upper = severity.upper().strip()
+        items = [c for c in items if (c.get("severity") or "").upper() == sev_upper]
+
+    if kev_only:
+        items = [c for c in items if c.get("actively_exploited")]
+
+    if ransomware_only:
+        items = [c for c in items if (c.get("ransomware_use") or "").lower() == "known"]
+
+    if q and q.strip():
+        needle = q.strip().lower()
+        items = [
+            c for c in items
+            if needle in (c.get("id") or "").lower()
+            or needle in (c.get("title") or "").lower()
+            or needle in (c.get("vendor") or "").lower()
+            or needle in (c.get("product") or "").lower()
+            or needle in (c.get("description") or "").lower()
+            or any(needle in cwe.lower() for cwe in (c.get("cwes") or []))
+        ]
+
+    return {
+        "last_fetch": data.get("last_fetch"),
+        "catalog_version": data.get("catalog_version"),
+        "date_released": data.get("date_released"),
+        "total_kev_count": data.get("total_kev_count", 0),
+        "stats": data.get("stats", {}),
+        "count": len(items),
+        "cves": items,
+    }
+
+
+@router.post("/cves/refresh")
+async def trigger_cve_refresh():
+    """Refresh priority CVE feed if cooldown period has elapsed."""
+    data = load_cve_feed()
+    last_fetch = data.get("last_fetch")
+    if last_fetch:
+        try:
+            elapsed = (datetime.utcnow() - datetime.fromisoformat(last_fetch)).total_seconds()
+            if elapsed < MANUAL_REFRESH_COOLDOWN_SECONDS:
+                remaining = int(MANUAL_REFRESH_COOLDOWN_SECONDS - elapsed)
+                return {
+                    "refreshed": False,
+                    "message": f"Feed was updated recently. Next manual refresh allowed in {remaining}s.",
+                    "data": data,
+                }
+        except (ValueError, TypeError):
+            pass
+
+    updated = await refresh_cve_feed(force=True)
+    return {
+        "refreshed": True,
+        "message": "Priority CVE feed refreshed successfully.",
+        "data": updated,
+    }
+
 
 @router.get("/tech-news")
 def get_tech_news():
     data = load_tech_news()
     return data.get("current_news", [])
+
 
 @router.get("/tech-news/archive")
 def get_tech_news_archive():

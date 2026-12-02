@@ -17,6 +17,8 @@ APP_ENV = os.getenv("APP_ENV", "dev")
 TECH_NEWS_FILE = os.path.join(BASE_DIR, "data", "tech_news.json")
 TECH_NEWS_URL = "https://news.ycombinator.com/rss"
 CVE_FEED_URL = "https://cve.report/cve.rss"
+CVE_FEED_FILE = os.path.join(BASE_DIR, "data", "cve_feed.json")
+CISA_KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 
 # SMTP Email Dispatch Configuration
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")

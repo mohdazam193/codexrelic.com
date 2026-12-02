@@ -107,9 +107,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const tickerContainer = document.createElement('div');
         tickerContainer.className = 'cve-ticker';
         
-        const label = document.createElement('div');
+        const label = document.createElement('a');
+        label.href = window.location.pathname.includes('/projects/') ? '../cve.html' : 'cve.html';
         label.className = 'cve-ticker-label';
-        label.innerHTML = '<span class="pulse-dot"></span> CVE FEED';
+        label.title = 'Open High Priority CVE';
+        label.innerHTML = '<span class="pulse-dot"></span> HIGH PRIORITY CVE';
         tickerContainer.appendChild(label);
 
         const contentWrap = document.createElement('div');
@@ -120,10 +122,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         data.forEach(item => {
           const alertLink = document.createElement('a');
-          alertLink.href = item.link;
-          alertLink.target = '_blank';
+          alertLink.href = /^https?:\/\//i.test(item.link || '') ? item.link : label.href;
+          alertLink.target = /^https?:\/\//i.test(item.link || '') ? '_blank' : '_self';
+          alertLink.rel = 'noopener noreferrer';
           alertLink.className = 'cve-ticker-item';
-          alertLink.innerHTML = `<span class="cve-ticker-icon">⚠️</span> <span class="cve-ticker-title">${item.title}</span>`;
+
+          const iconSpan = document.createElement('span');
+          iconSpan.className = 'cve-ticker-icon';
+          iconSpan.textContent = item.actively_exploited ? '🚨' : '⚠️';
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'cve-ticker-title';
+          titleSpan.textContent = item.title || '';
+
+          alertLink.appendChild(iconSpan);
+          alertLink.appendChild(document.createTextNode(' '));
+          alertLink.appendChild(titleSpan);
           content.appendChild(alertLink);
         });
 

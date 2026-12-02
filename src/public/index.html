@@ -102,6 +102,10 @@
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16l-3-3z"/><path d="M12 8h6"/><path d="M12 12h6"/><path d="M12 16h6"/></svg>
         Tech News
       </a>
+      <a href="cve.html" class="nav-link">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        High Priority CVE
+      </a>
       <div class="nav-sep"></div>
       <span class="nav-group-label">Tools</span>
       <a href="tools.html" class="nav-link">
@@ -270,7 +274,33 @@
           </div>
         </div>
 
-        <!-- Panel 6: Terminal (4x1) -->
+        <!-- Panel 6: High Priority CVE (4x1) -->
+        <div class="bento-panel bento-cve" id="home-cve-panel">
+          <div class="bento-panel-inner">
+            <div class="bento-header">
+              <span class="bento-label">SECURITY.HIGH_PRIORITY_CVE &bull; LIVE INTEL</span>
+              <span class="bento-status status-red" id="home-cve-badge">LIVE INTEL</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:var(--sp-2); margin-bottom:var(--sp-2);">
+              <div>
+                <h3 class="bento-card-title" style="margin-bottom:2px; font-size:1.15rem;">High Priority CVE</h3>
+                <p class="bento-card-desc" style="margin-bottom:0; font-size:0.8rem;">
+                  Actively exploited vulnerabilities (CISA KEV) &amp; Critical advisories tracked in real time.
+                </p>
+              </div>
+              <a href="cve.html" class="btn btn-outline btn-sm" style="font-size:0.75rem; padding:4px 10px;">
+                View High Priority CVE &rarr;
+              </a>
+            </div>
+            <div class="cve-home-list" id="home-cve-list">
+              <div class="cve-home-row">
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--c-text-muted);">Syncing priority CVE feed...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 7: Terminal (4x1) -->
         <div class="bento-panel bento-terminal">
           <div class="bento-panel-inner">
             <div class="bento-header">
@@ -387,6 +417,10 @@
         <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16l-3-3z"/><path d="M12 8h6"/><path d="M12 12h6"/><path d="M12 16h6"/></svg>
         News
       </a>
+      <a href="cve.html" class="mobile-nav-item">
+        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        CVE
+      </a>
       <a href="tools.html" class="mobile-nav-item">
         <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         Tools
@@ -446,6 +480,43 @@
 
     updateSSLTelemetry();
     setInterval(updateSSLTelemetry, 60000);
+
+    // Populate top 3 highest-priority CVEs in home dashboard
+    const homeCveList = document.getElementById('home-cve-list');
+    const homeCveBadge = document.getElementById('home-cve-badge');
+    if (homeCveList) {
+      const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      fetch('/api/cves')
+        .then(r => r.json())
+        .then(data => {
+          const items = (data.cves || []).slice(0, 3);
+          if (homeCveBadge && data.stats && data.stats.critical_count) {
+            homeCveBadge.textContent = `${data.stats.critical_count} CRITICAL`;
+          }
+          if (items.length === 0) {
+            homeCveList.innerHTML = '<div class="cve-home-row"><span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--c-text-muted);">No high-priority advisories loaded yet.</span></div>';
+            return;
+          }
+          homeCveList.innerHTML = items.map(item => {
+            const sevCls = item.severity === 'CRITICAL' ? 'cve-badge-critical' : 'cve-badge-high';
+            const kevTag = item.actively_exploited ? '<span class="cve-badge cve-badge-kev">KEV</span>' : '';
+            return `
+              <a href="cve.html" class="cve-home-row">
+                <div class="cve-home-row-left">
+                  <span class="cve-id-pill" style="font-size:0.72rem;padding:1px 7px;">${esc(item.id)}</span>
+                  <span class="cve-badge ${sevCls}">${esc(item.severity)}</span>
+                  ${kevTag}
+                  <span class="cve-home-title">${esc(item.title)}</span>
+                </div>
+                <span class="cve-home-date">${esc(item.date_added || '')}</span>
+              </a>
+            `;
+          }).join('');
+        })
+        .catch(() => {
+          homeCveList.innerHTML = '<div class="cve-home-row"><span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--c-text-muted);">Open High Priority CVE for latest threat advisories.</span></div>';
+        });
+    }
   });
 </script>
 </body>
