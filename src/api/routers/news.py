@@ -54,6 +54,7 @@ async def get_cve_news():
 async def get_priority_cves(
     severity: Optional[str] = Query(default=None, description="Filter by CRITICAL or HIGH"),
     kev_only: bool = Query(default=False, description="Only CISA Known Exploited Vulnerabilities"),
+    rapid7_only: bool = Query(default=False, description="Only Rapid7 advisories"),
     ransomware_only: bool = Query(default=False, description="Only ransomware-linked CVEs"),
     q: Optional[str] = Query(default=None, description="Search query for CVE ID, vendor, product, or description"),
 ):
@@ -67,6 +68,9 @@ async def get_priority_cves(
 
     if kev_only:
         items = [c for c in items if c.get("actively_exploited")]
+
+    if rapid7_only:
+        items = [c for c in items if c.get("rapid7_advisory") or c.get("source") == "Rapid7"]
 
     if ransomware_only:
         items = [c for c in items if (c.get("ransomware_use") or "").lower() == "known"]

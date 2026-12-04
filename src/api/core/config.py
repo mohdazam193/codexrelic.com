@@ -19,6 +19,8 @@ TECH_NEWS_URL = "https://news.ycombinator.com/rss"
 CVE_FEED_URL = "https://cve.report/cve.rss"
 CVE_FEED_FILE = os.path.join(BASE_DIR, "data", "cve_feed.json")
 CISA_KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+RAPID7_RSS_URL = "https://www.rapid7.com/blog/tag/vulnerability-management/rss/"
+RAPID7_MAIN_RSS_URL = "https://www.rapid7.com/rss.xml"
 
 # SMTP Email Dispatch Configuration
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")

@@ -130,7 +130,7 @@
           <div>
             <div class="page-eyebrow">Engineering · Threat Intelligence</div>
             <h1 class="page-title">High Priority CVE</h1>
-            <p class="page-subtitle">Latest highest-priority CVEs from CISA Known Exploited Vulnerabilities (KEV) &amp; Critical/High advisories, auto-synced every 3 hours.</p>
+            <p class="page-subtitle">Latest highest-priority CVEs from Rapid7 Vulnerability Intelligence, CISA Known Exploited Vulnerabilities (KEV) &amp; Critical/High advisories, auto-synced every 3 hours.</p>
           </div>
           <div style="display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2);">
             <button id="cve-refresh-btn" class="btn btn-outline btn-sm">↻ Sync Feed</button>
@@ -167,6 +167,7 @@
           <div class="cve-filter-row">
             <button class="cve-filter-btn active" data-filter="all">All Priority</button>
             <button class="cve-filter-btn" data-filter="kev">Actively Exploited (KEV)</button>
+            <button class="cve-filter-btn" data-filter="rapid7">Rapid7</button>
             <button class="cve-filter-btn" data-filter="critical">Critical</button>
             <button class="cve-filter-btn" data-filter="high">High</button>
             <button class="cve-filter-btn" data-filter="ransomware">Ransomware</button>
@@ -179,7 +180,7 @@
 
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--sp-4);">
           <span id="cve-visible-count" style="font-family:var(--font-mono);font-size:0.74rem;color:var(--c-text-muted);">Loading advisories...</span>
-          <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--c-text-muted);">Sources: CISA KEV · CVE.REPORT · NVD</span>
+          <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--c-text-muted);">Sources: Rapid7 · CISA KEV · CVE.REPORT · NVD</span>
         </div>
 
         <!-- CVE Feed List -->

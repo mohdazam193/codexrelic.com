@@ -10,7 +10,13 @@ from email.utils import parsedate_to_datetime
 
 import feedparser
 
-from api.core.config import CISA_KEV_URL, CVE_FEED_FILE, CVE_FEED_URL
+from api.core.config import (
+    CISA_KEV_URL,
+    CVE_FEED_FILE,
+    CVE_FEED_URL,
+    RAPID7_MAIN_RSS_URL,
+    RAPID7_RSS_URL,
+)
 from api.core.logger import logger
 
 FETCH_INTERVAL_HOURS = 3
@@ -74,6 +80,7 @@ def _empty_feed() -> dict:
             "critical_count": 0,
             "high_count": 0,
             "ransomware_count": 0,
+            "rapid7_count": 0,
         },
         "cves": [],
     }
@@ -139,7 +146,7 @@ def _classify_text_priority(text: str, cvss_score: float | None = None) -> tuple
 
 
 def _build_cve_links(cve_id: str, extra_links: list[str] | None = None) -> dict:
-    """Build standard NVD, CVE.org, and advisory links for a CVE ID."""
+    """Build standard NVD, CVE.org, Rapid7 DB, and advisory links for a CVE ID."""
     advisories = []
     for link in extra_links or []:
         if link.startswith(("http://", "https://")) and link not in advisories:
@@ -147,6 +154,7 @@ def _build_cve_links(cve_id: str, extra_links: list[str] | None = None) -> dict:
     return {
         "nvd_link": f"https://nvd.nist.gov/vuln/detail/{cve_id}",
         "cve_org_link": f"https://www.cve.org/CVERecord?id={cve_id}",
+        "rapid7_db_link": f"https://www.rapid7.com/db/?q={cve_id}",
         "advisory_links": advisories[:4],
     }
 
@@ -288,11 +296,93 @@ def _fetch_cve_rss_sync(limit: int = 25) -> list[dict]:
     return items[:limit]
 
 
-def _merge_cve_items(kev_items: list[dict], rss_items: list[dict]) -> list[dict]:
-    """Merge KEV and RSS items, prioritizing KEV records on duplicate CVE IDs."""
+def _fetch_rapid7_rss_sync(limit: int = 25) -> list[dict]:
+    """Fetch Rapid7 vulnerability management & research advisories referencing CVEs."""
+    items = []
+    seen_cves: set[str] = set()
+
+    for feed_url in (RAPID7_RSS_URL, RAPID7_MAIN_RSS_URL):
+        if len(items) >= limit:
+            break
+        feed = feedparser.parse(feed_url)
+        for entry in feed.entries:
+            raw_title = _clean_text(entry.get("title", ""))
+            raw_desc = _clean_text(entry.get("description", entry.get("summary", "")))
+            combined = f"{raw_title} {raw_desc}"
+            cve_ids = [c.upper() for c in CVE_ID_RE.findall(combined)]
+            if not cve_ids:
+                continue
+
+            cvss_match = CVSS_RE.search(combined)
+            cvss_score = float(cvss_match.group(1)) if cvss_match else None
+            if cvss_score is not None and cvss_score > 10.0:
+                cvss_score = None
+
+            severity, score = _classify_text_priority(combined, cvss_score)
+            # Rapid7 vulnerability blog highlights notable/high-risk disclosures
+            if not severity:
+                severity, score = "HIGH", 76
+            else:
+                score = min(98, score + 6)
+
+            entry_link = entry.get("link", "")
+            date_str = _parse_entry_date(entry)
+
+            for cve_id in dict.fromkeys(cve_ids):
+                if cve_id in seen_cves:
+                    continue
+                seen_cves.add(cve_id)
+                links = _build_cve_links(cve_id, [entry_link] if entry_link else [])
+                items.append(
+                    {
+                        "id": cve_id,
+                        "title": raw_title[:140],
+                        "vendor": "Rapid7 Intel",
+                        "product": "See Rapid7 Advisory",
+                        "severity": severity,
+                        "cvss_score": cvss_score,
+                        "priority_score": score,
+                        "actively_exploited": False,
+                        "rapid7_advisory": True,
+                        "ransomware_use": None,
+                        "date_added": date_str,
+                        "due_date": "",
+                        "description": raw_desc[:450] + ("..." if len(raw_desc) > 450 else ""),
+                        "required_action": "Review Rapid7 technical analysis and apply vendor-recommended patches.",
+                        "cwes": [],
+                        "source": "Rapid7",
+                        **links,
+                    }
+                )
+                if len(items) >= limit:
+                    break
+
+    items.sort(key=lambda x: (x["priority_score"], x["date_added"]), reverse=True)
+    return items[:limit]
+
+
+def _merge_cve_items(
+    kev_items: list[dict],
+    rss_items: list[dict],
+    rapid7_items: list[dict] | None = None,
+) -> list[dict]:
+    """Merge KEV, Rapid7, and RSS items, prioritizing KEV & Rapid7 enrichment on duplicates."""
     merged: dict[str, dict] = {}
     for item in kev_items:
         merged[item["id"]] = item
+
+    for item in rapid7_items or []:
+        cve_id = item["id"]
+        if cve_id in merged:
+            existing = merged[cve_id]
+            existing["rapid7_advisory"] = True
+            for link in item.get("advisory_links", []):
+                if link not in existing["advisory_links"] and len(existing["advisory_links"]) < 4:
+                    existing["advisory_links"].insert(0, link)
+            if existing.get("cvss_score") is None and item.get("cvss_score") is not None:
+                existing["cvss_score"] = item["cvss_score"]
+        else:
+            merged[cve_id] = item
 
     for item in rss_items:
         cve_id = item["id"]
@@ -311,7 +401,7 @@ def _merge_cve_items(kev_items: list[dict], rss_items: list[dict]) -> list[dict]
         key=lambda x: (x.get("date_added", ""), x.get("priority_score", 0)),
         reverse=True,
     )
-    return combined[:50]
+    return combined[:60]
 
 
 async def refresh_cve_feed(force: bool = False) -> dict:
@@ -326,24 +416,33 @@ async def refresh_cve_feed(force: bool = False) -> dict:
 
         kev_meta: dict = {}
         kev_items: list[dict] = []
+        rapid7_items: list[dict] = []
         rss_items: list[dict] = []
 
         kev_task = loop.run_in_executor(None, _fetch_cisa_kev_sync)
+        rapid7_task = loop.run_in_executor(None, _fetch_rapid7_rss_sync)
         rss_task = loop.run_in_executor(None, _fetch_cve_rss_sync)
 
-        kev_res, rss_res = await asyncio.gather(kev_task, rss_task, return_exceptions=True)
+        kev_res, rapid7_res, rss_res = await asyncio.gather(
+            kev_task, rapid7_task, rss_task, return_exceptions=True
+        )
 
         if isinstance(kev_res, Exception):
             logger.error(f"Error fetching CISA KEV catalog: {kev_res}")
         else:
             kev_meta, kev_items = kev_res
 
+        if isinstance(rapid7_res, Exception):
+            logger.error(f"Error fetching Rapid7 RSS feed: {rapid7_res}")
+        else:
+            rapid7_items = rapid7_res
+
         if isinstance(rss_res, Exception):
             logger.error(f"Error fetching CVE RSS feed: {rss_res}")
         else:
             rss_items = rss_res
 
-        combined = _merge_cve_items(kev_items, rss_items)
+        combined = _merge_cve_items(kev_items, rss_items, rapid7_items)
         if not combined:
             logger.warning("Upstream CVE feeds returned 0 items; keeping cached feed.")
             return current_data
@@ -354,6 +453,7 @@ async def refresh_cve_feed(force: bool = False) -> dict:
             "critical_count": sum(1 for c in combined if c.get("severity") == "CRITICAL"),
             "high_count": sum(1 for c in combined if c.get("severity") == "HIGH"),
             "ransomware_count": sum(1 for c in combined if (c.get("ransomware_use") or "").lower() == "known"),
+            "rapid7_count": sum(1 for c in combined if c.get("rapid7_advisory") or c.get("source") == "Rapid7"),
         }
 
         updated = {

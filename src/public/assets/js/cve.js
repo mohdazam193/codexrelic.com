@@ -60,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function matchesFilter(item) {
     if (activeFilter === 'kev' && !item.actively_exploited) return false;
+    if (activeFilter === 'rapid7' && !item.rapid7_advisory && item.source !== 'Rapid7') return false;
     if (activeFilter === 'critical' && item.severity !== 'CRITICAL') return false;
     if (activeFilter === 'high' && item.severity !== 'HIGH') return false;
     if (
@@ -101,6 +102,11 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `<span class="cve-badge cve-badge-ransomware">Ransomware Linked</span>`
         : '';
 
+    const rapid7Badge =
+      item.rapid7_advisory && item.source !== 'Rapid7'
+        ? `<span class="cve-badge cve-badge-source" style="color:var(--c-accent);border-color:rgba(93,209,197,0.35);">Rapid7 Intel</span>`
+        : '';
+
     const cvssBadge =
       item.cvss_score !== null && item.cvss_score !== undefined
         ? `<span class="cve-badge cve-badge-source">CVSS ${escapeHtml(item.cvss_score)}</span>`
@@ -140,6 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <span class="cve-badge ${sevBadgeClass}">${escapeHtml(item.severity)}</span>
             ${exploitedBadge}
             ${ransomwareBadge}
+            ${rapid7Badge}
             ${cvssBadge}
             <span class="cve-badge cve-badge-source">${escapeHtml(item.source || 'FEED')}</span>
           </div>
@@ -163,6 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <div class="cve-card-footer">
           <div class="cve-links">
+            <a href="${escapeHtml(safeUrl(item.rapid7_db_link || `https://www.rapid7.com/db/?q=${encodeURIComponent(item.id || '')}`))}" target="_blank" rel="noopener noreferrer" class="cve-ext-link">Rapid7 DB ↗</a>
             <a href="${escapeHtml(safeUrl(item.nvd_link))}" target="_blank" rel="noopener noreferrer" class="cve-ext-link">NVD Detail ↗</a>
             <a href="${escapeHtml(safeUrl(item.cve_org_link))}" target="_blank" rel="noopener noreferrer" class="cve-ext-link">CVE.org ↗</a>
             ${advisoryLinksHtml}
