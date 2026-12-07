@@ -1,6 +1,5 @@
 import json
 import asyncio
-import feedparser
 import traceback
 import os
 import urllib.request
@@ -10,6 +9,7 @@ from urllib.parse import urlparse
 from datetime import datetime, timedelta
 from api.core.logger import logger
 from api.core.config import TECH_NEWS_FILE, TECH_NEWS_URL
+from api.core.rss import fetch_rss_entries
 
 FETCH_INTERVAL_HOURS = 3  # 24h / 3h = 8 fetches per day
 
@@ -147,20 +147,19 @@ async def fetch_tech_news_task():
                 now = datetime.utcnow()
                 today_str = now.strftime("%Y-%m-%d")
                 logger.info(f"Fetching Tech News at {now.isoformat()}...")
-                feed = feedparser.parse(TECH_NEWS_URL)
-                raw_entries = feed.entries[:10]
+                raw_entries = fetch_rss_entries(TECH_NEWS_URL)[:10]
                 
                 # Concurrently extract summaries for the top entries
                 loop = asyncio.get_event_loop()
-                tasks = [loop.run_in_executor(None, _fetch_meta_summary, entry.link) for entry in raw_entries]
+                tasks = [loop.run_in_executor(None, _fetch_meta_summary, entry.get("link", "")) for entry in raw_entries]
                 meta_results = await asyncio.gather(*tasks, return_exceptions=True)
                 
                 news_items = []
                 for entry, meta in zip(raw_entries, meta_results):
                     meta_dict = meta if isinstance(meta, dict) else {"domain": "", "summary": "", "image": ""}
                     news_items.append({
-                        "title": entry.title,
-                        "link": entry.link,
+                        "title": entry.get("title", ""),
+                        "link": entry.get("link", ""),
                         "published": entry.get("published", ""),
                         "domain": meta_dict.get("domain", ""),
                         "summary": meta_dict.get("summary", ""),

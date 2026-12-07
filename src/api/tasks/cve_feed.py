@@ -8,8 +8,6 @@ import urllib.request
 from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
 
-import feedparser
-
 from api.core.config import (
     CISA_KEV_URL,
     CVE_FEED_FILE,
@@ -18,6 +16,7 @@ from api.core.config import (
     RAPID7_RSS_URL,
 )
 from api.core.logger import logger
+from api.core.rss import fetch_rss_entries
 
 FETCH_INTERVAL_HOURS = 3
 MANUAL_REFRESH_COOLDOWN_SECONDS = 300  # 5 minutes
@@ -242,10 +241,10 @@ def _parse_entry_date(entry) -> str:
 
 def _fetch_cve_rss_sync(limit: int = 25) -> list[dict]:
     """Fetch and filter recent high-priority CVEs from the CVE RSS feed."""
-    feed = feedparser.parse(CVE_FEED_URL)
+    entries = fetch_rss_entries(CVE_FEED_URL)
     items = []
 
-    for entry in feed.entries:
+    for entry in entries:
         raw_title = _clean_text(entry.get("title", ""))
         raw_desc = _clean_text(entry.get("description", entry.get("summary", "")))
         combined = f"{raw_title} {raw_desc}"
@@ -304,8 +303,12 @@ def _fetch_rapid7_rss_sync(limit: int = 25) -> list[dict]:
     for feed_url in (RAPID7_RSS_URL, RAPID7_MAIN_RSS_URL):
         if len(items) >= limit:
             break
-        feed = feedparser.parse(feed_url)
-        for entry in feed.entries:
+        try:
+            entries = fetch_rss_entries(feed_url)
+        except Exception as e:
+            logger.warning(f"Failed to fetch Rapid7 RSS {feed_url}: {e}")
+            continue
+        for entry in entries:
             raw_title = _clean_text(entry.get("title", ""))
             raw_desc = _clean_text(entry.get("description", entry.get("summary", "")))
             combined = f"{raw_title} {raw_desc}"
