@@ -16,6 +16,7 @@ AWS_S3_BUCKET = os.getenv("AWS_S3_BUCKET")
 APP_ENV = os.getenv("APP_ENV", "dev")
 TECH_NEWS_FILE = os.path.join(BASE_DIR, "data", "tech_news.json")
 TECH_NEWS_URL = "https://news.ycombinator.com/rss"
+DAILY_LEARNINGS_FILE = os.path.join(BASE_DIR, "data", "daily_learnings.json")
 CVE_FEED_URL = "https://cve.report/cve.rss"
 CVE_FEED_FILE = os.path.join(BASE_DIR, "data", "cve_feed.json")
 CISA_KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
@@ -28,3 +29,9 @@ SMTP_PORT = int(os.getenv("SMTP_PORT", 587))
 SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASS = os.getenv("SMTP_PASS", "")
 CONTACT_RECIPIENT_EMAIL = os.getenv("CONTACT_RECIPIENT_EMAIL", "aazam.mohammad193@gmail.com")
+
+# Daily Visitor Digest Configuration (defaults to 23:55 IST / UTC+5:30)
+VISITOR_LOGS_FILE = os.path.join(BASE_DIR, "data", "visitor_logs.json")
+VISITOR_DIGEST_HOUR = int(os.getenv("VISITOR_DIGEST_HOUR", 23))
+VISITOR_DIGEST_MINUTE = int(os.getenv("VISITOR_DIGEST_MINUTE", 55))
+VISITOR_DIGEST_TZ_OFFSET_HOURS = float(os.getenv("VISITOR_DIGEST_TZ_OFFSET_HOURS", 5.5))

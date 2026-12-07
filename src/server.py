@@ -11,6 +11,7 @@ from api.core.logger import logger
 from api.routers import public, admin, news, telemetry
 from api.tasks.tech_news import fetch_tech_news_task
 from api.tasks.cve_feed import fetch_cve_feed_task
+from api.tasks.visitor_digest import visitor_digest_task
 
 app = FastAPI(title="codexrelic API (Modular)")
 
@@ -56,6 +57,7 @@ async def startup_event():
     logger.info("Server starting up...")
     asyncio.create_task(fetch_tech_news_task())
     asyncio.create_task(fetch_cve_feed_task())
+    asyncio.create_task(visitor_digest_task())
 
 # ── Serve Static Assets ──
 app.mount("/assets", StaticFiles(directory=os.path.join(BASE_DIR, "public", "assets")), name="assets")

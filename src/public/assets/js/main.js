@@ -238,6 +238,47 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  if (!window.location.pathname.startsWith('/admin')) {
+    try {
+      let sid = sessionStorage.getItem('cr-sid');
+      if (!sid) {
+        sid = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+        sessionStorage.setItem('cr-sid', sid);
+      }
+
+      const navConn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const connInfo = navConn ? `${navConn.effectiveType || ''} ${navConn.downlink ? navConn.downlink + 'Mbps' : ''}`.trim() : '';
+
+      const payload = JSON.stringify({
+        p: window.location.pathname + window.location.search,
+        t: document.title || '',
+        r: document.referrer || 'Direct',
+        s: sid,
+        ua: navigator.userAgent || '',
+        pl: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
+        l: (navigator.languages && navigator.languages.length ? navigator.languages.join(', ') : navigator.language) || '',
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        sc: `${window.screen.width}x${window.screen.height}`,
+        vp: `${window.innerWidth}x${window.innerHeight}`,
+        c: navigator.hardwareConcurrency || null,
+        m: navigator.deviceMemory || null,
+        n: connInfo,
+        tc: (navigator.maxTouchPoints || 0) > 0,
+      });
+
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/m', new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch('/api/m', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {});
+      }
+    } catch (_) {}
+  }
+
 });
 
 /* ── SVG helpers ── */

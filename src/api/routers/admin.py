@@ -10,6 +10,7 @@ from api.core.config import BASE_DIR, APP_ENV, AWS_S3_BUCKET
 from api.core.database import db, DB_CONNECTED
 from api.core.security import get_current_user, login_limiter, create_jwt, JWT_EXPIRE_HOURS
 from api.core.storage import s3_client
+from api.tasks.visitor_digest import _now_local, get_visits_for_date, send_daily_visitor_digest
 
 router = APIRouter()
 
@@ -179,3 +180,18 @@ def get_dashboard(request: Request):
     dashboard_path = os.path.join(BASE_DIR, "templates", "admin", "dashboard.html")
     with open(dashboard_path, "r") as f:
         return HTMLResponse(content=f.read())
+
+
+@router.get("/api/admin/visitors", include_in_schema=False)
+def get_admin_visitors(date: str = None, user: str = Depends(get_current_user)):
+    """Inspect captured visitor telemetry for a given YYYY-MM-DD date (defaults to today)."""
+    target_date = date or _now_local().strftime("%Y-%m-%d")
+    visits = get_visits_for_date(target_date)
+    return {"date": target_date, "count": len(visits), "visits": visits}
+
+
+@router.post("/api/admin/visitor-digest/send", include_in_schema=False)
+async def trigger_admin_visitor_digest(date: str = None, user: str = Depends(get_current_user)):
+    """Manually trigger the EOD visitor summary email immediately."""
+    target_date = date or _now_local().strftime("%Y-%m-%d")
+    return await send_daily_visitor_digest(target_date=target_date, force=True)

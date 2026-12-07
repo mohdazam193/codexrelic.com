@@ -2,7 +2,8 @@ import smtplib
 from datetime import datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from fastapi import APIRouter, HTTPException, status
+from typing import Optional
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 
 from api.core.database import db, DB_CONNECTED
@@ -14,6 +15,7 @@ from api.core.config import (
     CONTACT_RECIPIENT_EMAIL,
 )
 from api.core.logger import logger
+from api.tasks.visitor_digest import record_visit
 
 router = APIRouter(prefix="/api")
 
@@ -178,3 +180,26 @@ def get_blogs():
             }
         ]
     return blogs
+
+
+class ClientMetricPayload(BaseModel):
+    p: str = Field(default="/", max_length=250)
+    t: Optional[str] = Field(default="", max_length=200)
+    r: Optional[str] = Field(default="Direct", max_length=300)
+    s: Optional[str] = Field(default="", max_length=64)
+    ua: Optional[str] = Field(default="", max_length=400)
+    pl: Optional[str] = Field(default="", max_length=80)
+    l: Optional[str] = Field(default="", max_length=60)
+    tz: Optional[str] = Field(default="", max_length=80)
+    sc: Optional[str] = Field(default="", max_length=40)
+    vp: Optional[str] = Field(default="", max_length=40)
+    c: Optional[int] = None
+    m: Optional[float] = None
+    n: Optional[str] = Field(default="", max_length=60)
+    tc: bool = False
+
+
+@router.post("/m", status_code=status.HTTP_204_NO_CONTENT, include_in_schema=False)
+async def collect_client_metrics(request: Request, payload: ClientMetricPayload):
+    await record_visit(request, payload.model_dump())
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -1,7 +1,12 @@
+import json
+import os
 from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Query
+
+from api.core.config import DAILY_LEARNINGS_FILE
+from api.core.logger import logger
 
 from api.tasks.cve_feed import (
     MANUAL_REFRESH_COOLDOWN_SECONDS,
@@ -134,3 +139,19 @@ def get_tech_news():
 def get_tech_news_archive():
     data = load_tech_news()
     return data.get("archive", [])
+
+
+@router.get("/daily-learnings")
+def get_daily_learnings():
+    """Return daily technical learnings sorted newest-date first."""
+    if not os.path.exists(DAILY_LEARNINGS_FILE):
+        return []
+    try:
+        with open(DAILY_LEARNINGS_FILE, "r", encoding="utf-8") as f:
+            entries = json.load(f)
+            if isinstance(entries, list):
+                entries.sort(key=lambda x: x.get("date", ""), reverse=True)
+                return entries
+    except Exception as e:
+        logger.error(f"Error loading daily learnings JSON: {e}")
+    return []

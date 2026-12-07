@@ -1,0 +1,44 @@
+[
+  {
+    "id": "2026-12-07-azure-ad-spa-sso",
+    "date": "2026-12-07",
+    "title": "How to Configure Azure AD (Microsoft Entra ID) SSO for a Website / Single Page Application",
+    "category": "Identity & SSO",
+    "read_time": "6 min read",
+    "tags": ["Azure AD", "Microsoft Entra ID", "SSO", "SPA", "MSAL.js", "OIDC", "PKCE"],
+    "summary": "End-to-end guide to setting up Single Sign-On (SSO) via Azure AD (Microsoft Entra ID) for a website or Single Page Application — covering Azure Portal App Registration, redirect URIs, user assignment, and a drop-in MSAL.js login implementation.",
+    "architecture": "[User visits Website (SPA)] ──(1. Clicks 'Sign in with Microsoft')──▶ [Azure AD /authorize (PKCE)]\n[Azure AD Login / MFA]     ◀─(2. Authenticates corporate account)── [User already has M365 session = Instant SSO!]\n[Website / SPA]            ◀─(3. Redirects back with Auth Code)──── [Azure AD]\n[Website / SPA (MSAL.js)]  ──(4. Exchanges Code + verifier for JWT)─▶ [Azure AD /token]\n[Website / SPA]            ──(5. Reads ID Token: name, email, roles)──▶ [Authenticated Session]",
+    "steps": [
+      {
+        "step": "01",
+        "heading": "Register Your Website in Azure AD (Microsoft Entra ID)",
+        "body": "Sign in to the Azure Portal → search for Microsoft Entra ID (formerly Azure Active Directory) → App registrations → + New registration. Enter a display name (e.g., 'My Website SSO'). Choose Supported account types: select 'Single tenant' for internal company users or 'Multitenant' if users from other organizations should log in. Under Redirect URI, select platform 'Single-page application (SPA)' and enter your website URL (e.g., https://yoursite.com and http://localhost:8000 for local testing). Click Register, then copy the Application (client) ID and Directory (tenant) ID from the Overview blade.",
+        "callout": "Important: You MUST choose 'Single-page application (SPA)' as the Redirect URI platform—not 'Web'. Choosing 'Web' triggers error AADSTS9002326 during browser token exchange."
+      },
+      {
+        "step": "02",
+        "heading": "Configure Authentication, Logout & User Claims in Azure Portal",
+        "body": "Inside your new App Registration, open Authentication: confirm your SPA redirect URIs are listed and optionally set a Front-channel logout URL (e.g., https://yoursite.com) for single sign-out. Leave Implicit grant checkboxes unchecked (MSAL.js v2+ uses Authorization Code + PKCE automatically). Next, open Token configuration → + Add optional claim → ID token and check 'email' and 'preferred_username' so your site receives user profile details in the token.",
+        "callout": "To restrict SSO access to specific employees/groups: go to Microsoft Entra ID → Enterprise applications → find your app → Properties → set 'Assignment required?' to Yes, then add allowed users/groups under 'Users and groups'."
+      },
+      {
+        "step": "03",
+        "heading": "Add Drop-In Azure AD SSO Code to Your Website (HTML + MSAL.js)",
+        "body": "Load Microsoft's official MSAL Browser library (@azure/msal-browser) in your Single Page Application and configure it with your Client ID and Tenant ID. Using loginRedirect() or loginPopup() automatically performs SSO—if the user is already signed into Microsoft 365 / Outlook / Teams in their browser, Azure AD signs them into your website without asking for a password again.",
+        "code_lang": "html",
+        "code": "<!-- 1. Include MSAL.js in your SPA -->\n<script src=\"https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js\"></script>\n\n<button id=\"sso-login-btn\">Sign in with Microsoft (SSO)</button>\n<button id=\"sso-logout-btn\" style=\"display:none;\">Sign out</button>\n<pre id=\"user-info\"></pre>\n\n<script>\n  const msalConfig = {\n    auth: {\n      clientId: \"YOUR_APPLICATION_CLIENT_ID\",\n      authority: \"https://login.microsoftonline.com/YOUR_DIRECTORY_TENANT_ID\",\n      redirectUri: window.location.origin // Must match Azure Portal SPA Redirect URI\n    },\n    cache: {\n      cacheLocation: \"sessionStorage\",\n      storeAuthStateInCookie: false\n    }\n  };\n\n  const msalInstance = new msal.PublicClientApplication(msalConfig);\n  const loginBtn = document.getElementById(\"sso-login-btn\");\n  const logoutBtn = document.getElementById(\"sso-logout-btn\");\n  const userInfo = document.getElementById(\"user-info\");\n\n  // 2. Handle redirect callback on page load\n  msalInstance.handleRedirectPromise().then((response) => {\n    const account = response?.account || msalInstance.getAllAccounts()[0];\n    if (account) showSignedInUser(account);\n  });\n\n  // 3. Trigger Azure AD SSO\n  loginBtn.addEventListener(\"click\", () => {\n    msalInstance.loginRedirect({ scopes: [\"openid\", \"profile\", \"email\"] });\n  });\n\n  // 4. Sign out\n  logoutBtn.addEventListener(\"click\", () => {\n    msalInstance.logoutRedirect();\n  });\n\n  function showSignedInUser(account) {\n    loginBtn.style.display = \"none\";\n    logoutBtn.style.display = \"inline-block\";\n    userInfo.textContent = JSON.stringify({\n      name: account.name,\n      username: account.username,\n      tenantId: account.tenantId\n    }, null, 2);\n  }\n</script>"
+      },
+      {
+        "step": "04",
+        "heading": "Troubleshooting Common Azure AD SPA SSO Errors",
+        "body": "If SSO fails during testing, check the AADSTS error code returned in the URL or browser console: AADSTS50011 means the redirectUri sent by your site does not exactly match what is saved in Azure Portal (check http vs https, port, and trailing slashes). AADSTS9002326 means the URI was registered under 'Web' instead of 'Single-page application (SPA)'. AADSTS50105 means 'Assignment required' is enabled on the Enterprise App and the test user hasn't been assigned yet."
+      }
+    ],
+    "checklist": [
+      "App Registration Redirect URI platform set to Single-page application (SPA)",
+      "Exact origin URL (protocol, domain, port) matches redirectUri in msalConfig",
+      "Optional ID token claims (email, preferred_username) enabled if needed",
+      "Enterprise Application user/group assignment configured for access control"
+    ]
+  }
+]
