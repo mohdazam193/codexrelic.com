@@ -44,16 +44,24 @@ stages:
 
     - script: |
         echo "Installing Python dependencies so Snyk can build the dependency tree..."
+        # Prefer IPv4 over IPv6 to avoid Fastly/PyPI TLS EOF drops on Azure hosted runners
+        echo "precedence ::ffff:0:0/96  100" | sudo tee -a /etc/gai.conf >/dev/null || true
+
         for attempt in 1 2 3; do
           echo "Attempt $attempt: Installing dependencies..."
-          python3 -m pip install --prefer-binary --no-compile --default-timeout=60 --retries 3 -r src/requirements.txt && break || {
-            if [ "$attempt" -eq 3 ]; then
+          if [ "$attempt" -eq 1 ]; then
+            python3 -m pip install --prefer-binary --no-compile --default-timeout=30 --retries 2 -r src/requirements.txt && break
+          elif [ "$attempt" -eq 2 ]; then
+            python3 -m pip install --prefer-binary --no-compile --default-timeout=45 --retries 2 --trusted-host pypi.org --trusted-host files.pythonhosted.org -r src/requirements.txt && break
+          else
+            echo "Falling back to PyPI mirror..."
+            python3 -m pip install --prefer-binary --no-compile --default-timeout=45 --retries 2 -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com -r src/requirements.txt && break || {
               echo "Failed to install dependencies after 3 attempts."
               exit 1
-            fi
-            echo "Retrying in 5 seconds..."
-            sleep 5
-          }
+            }
+          fi
+          echo "Retrying in 3 seconds..."
+          sleep 3
         done
       displayName: 'Install Dependencies for Snyk SCA'
 
