@@ -258,6 +258,9 @@ stages:
                 # Clean up orphaned Rollout resources from the previous architecture to prevent selector conflicts
                 sudo kubectl delete service codexrelic-api-service -n ${{ parameters.namespace }} --ignore-not-found=true 2>/dev/null || true
                 
+                # Preserve real client source IPs in K3s Traefik (prevent SNAT to 10.42.0.1)
+                sudo kubectl patch svc traefik -n kube-system -p '{"spec":{"externalTrafficPolicy":"Local"}}' 2>/dev/null || true
+
                 # Deploy the application using standard Kubernetes manifests
                 sudo kubectl apply -f final-manifests.yaml
 

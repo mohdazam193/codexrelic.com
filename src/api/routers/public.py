@@ -197,6 +197,8 @@ class ClientMetricPayload(BaseModel):
     m: Optional[float] = None
     n: Optional[str] = Field(default="", max_length=60)
     tc: bool = False
+    dpr: Optional[float] = None
+    th: Optional[str] = Field(default="", max_length=20)
 
 
 @router.post("/m", status_code=status.HTTP_204_NO_CONTENT, include_in_schema=False)

@@ -264,6 +264,8 @@ document.addEventListener('DOMContentLoaded', () => {
         m: navigator.deviceMemory || null,
         n: connInfo,
         tc: (navigator.maxTouchPoints || 0) > 0,
+        dpr: window.devicePixelRatio || null,
+        th: document.documentElement.getAttribute('data-theme') || '',
       });
 
       if (navigator.sendBeacon) {

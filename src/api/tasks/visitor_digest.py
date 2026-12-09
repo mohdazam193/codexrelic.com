@@ -41,24 +41,42 @@ def _now_local() -> datetime:
 
 
 def extract_client_ip(request: Request) -> str:
-    """Extract the real client IP behind Cloudflare, Nginx, or K8s Ingress proxies."""
-    cf_ip = request.headers.get("cf-connecting-ip")
-    if cf_ip:
-        return cf_ip.strip()
+    """Extract the real public client IP behind Cloudflare, Traefik, Nginx, or K8s proxies."""
+    candidates: list[str] = []
+
+    for header in ("cf-connecting-ip", "true-client-ip", "x-real-ip", "x-client-ip"):
+        val = request.headers.get(header)
+        if val:
+            candidates.append(val.strip())
 
     xff = request.headers.get("x-forwarded-for")
     if xff:
-        first_ip = xff.split(",")[0].strip()
-        if first_ip:
-            return first_ip
+        for part in xff.split(","):
+            ip = part.strip()
+            if ip:
+                candidates.append(ip)
 
-    real_ip = request.headers.get("x-real-ip")
-    if real_ip:
-        return real_ip.strip()
+    fwd = request.headers.get("forwarded")
+    if fwd:
+        for segment in fwd.split(";"):
+            segment = segment.strip()
+            if segment.lower().startswith("for="):
+                ip = segment[4:].strip().strip('"').strip("[]")
+                # Strip optional :port on IPv4
+                if ":" in ip and ip.count(":") == 1:
+                    ip = ip.split(":", 1)[0]
+                if ip:
+                    candidates.append(ip)
 
     if request.client and request.client.host:
-        return request.client.host
-    return "unknown"
+        candidates.append(request.client.host)
+
+    # Prefer the first valid public (non-private) IP
+    for ip in candidates:
+        if not _is_private_ip(ip):
+            return ip
+
+    return candidates[0] if candidates else "unknown"
 
 
 def _is_private_ip(ip_str: str) -> bool:
@@ -70,14 +88,20 @@ def _is_private_ip(ip_str: str) -> bool:
 
 
 def _lookup_ip_geo_sync(ip_str: str) -> dict:
-    """Look up city, region, country, and ISP for a public IP with 24h cache."""
+    """Look up country, city, postal, coordinates, ISP, ASN, and network type for a public IP."""
     if not ip_str or ip_str == "unknown" or _is_private_ip(ip_str):
         return {
             "city": "Local / Internal",
             "region": "",
             "country": "Private Network",
+            "country_code": "",
+            "zip": "",
+            "lat": None,
+            "lon": None,
             "isp": "Local",
             "org": "",
+            "asn": "",
+            "mobile": False,
             "proxy": False,
             "hosting": False,
         }
@@ -91,8 +115,14 @@ def _lookup_ip_geo_sync(ip_str: str) -> dict:
         "city": "Unknown",
         "region": "",
         "country": "Unknown",
+        "country_code": "",
+        "zip": "",
+        "lat": None,
+        "lon": None,
         "isp": "Unknown",
         "org": "",
+        "asn": "",
+        "mobile": False,
         "proxy": False,
         "hosting": False,
     }
@@ -100,7 +130,7 @@ def _lookup_ip_geo_sync(ip_str: str) -> dict:
     try:
         url = (
             f"http://ip-api.com/json/{ip_str}"
-            "?fields=status,country,regionName,city,isp,org,proxy,hosting"
+            "?fields=status,country,countryCode,regionName,city,zip,lat,lon,isp,org,as,mobile,proxy,hosting"
         )
         req = urllib.request.Request(
             url,
@@ -113,8 +143,14 @@ def _lookup_ip_geo_sync(ip_str: str) -> dict:
                     "city": payload.get("city") or "Unknown",
                     "region": payload.get("regionName") or "",
                     "country": payload.get("country") or "Unknown",
+                    "country_code": payload.get("countryCode") or "",
+                    "zip": payload.get("zip") or "",
+                    "lat": payload.get("lat"),
+                    "lon": payload.get("lon"),
                     "isp": payload.get("isp") or "Unknown",
                     "org": payload.get("org") or "",
+                    "asn": payload.get("as") or "",
+                    "mobile": bool(payload.get("mobile", False)),
                     "proxy": bool(payload.get("proxy", False)),
                     "hosting": bool(payload.get("hosting", False)),
                 }
@@ -124,6 +160,48 @@ def _lookup_ip_geo_sync(ip_str: str) -> dict:
         logger.debug(f"GeoIP lookup failed for {ip_str}: {e}")
 
     return default_geo
+
+
+def _parse_user_agent(ua: str) -> tuple[str, str]:
+    """Return human-readable (browser, os_device) from a User-Agent string."""
+    if not ua:
+        return "Unknown", "Unknown"
+    low = ua.lower()
+
+    if any(b in low for b in ("bot", "crawler", "spider", "curl", "python-requests", "headless")):
+        return "Bot / Automated", "Automated Client"
+
+    # OS / Device
+    if "iphone" in low:
+        os_dev = "iOS (iPhone)"
+    elif "ipad" in low:
+        os_dev = "iPadOS"
+    elif "android" in low:
+        os_dev = "Android"
+    elif "mac os x" in low or "macintosh" in low:
+        os_dev = "macOS"
+    elif "windows" in low:
+        os_dev = "Windows"
+    elif "linux" in low:
+        os_dev = "Linux"
+    else:
+        os_dev = "Other OS"
+
+    # Browser
+    if "edg/" in low:
+        browser = "Microsoft Edge"
+    elif "opr/" in low or "opera" in low:
+        browser = "Opera"
+    elif "chrome/" in low and "chromium" not in low:
+        browser = "Chrome"
+    elif "firefox/" in low:
+        browser = "Firefox"
+    elif "safari/" in low and "chrome" not in low:
+        browser = "Safari"
+    else:
+        browser = "Other Browser"
+
+    return browser, os_dev
 
 
 def _load_local_state() -> dict:
@@ -181,6 +259,9 @@ async def record_visit(request: Request, browser_data: dict) -> dict:
     device_memory = browser_data.get("m") if browser_data.get("m") is not None else browser_data.get("device_memory")
     connection = browser_data.get("n") or browser_data.get("connection") or ""
     touch_support = browser_data.get("tc") if browser_data.get("tc") is not None else browser_data.get("touch_support", False)
+    dpr = browser_data.get("dpr")
+    theme = str(browser_data.get("th") or "")[:20]
+    browser_name, os_device = _parse_user_agent(str(user_agent))
 
     record = {
         "date": date_str,
@@ -191,8 +272,14 @@ async def record_visit(request: Request, browser_data: dict) -> dict:
             "city": geo.get("city", "Unknown"),
             "region": geo.get("region", ""),
             "country": geo.get("country", "Unknown"),
+            "country_code": geo.get("country_code", ""),
+            "zip": geo.get("zip", ""),
+            "lat": geo.get("lat"),
+            "lon": geo.get("lon"),
             "isp": geo.get("isp", "Unknown"),
             "org": geo.get("org", ""),
+            "asn": geo.get("asn", ""),
+            "mobile": geo.get("mobile", False),
             "proxy": geo.get("proxy", False),
             "hosting": geo.get("hosting", False),
         },
@@ -200,12 +287,16 @@ async def record_visit(request: Request, browser_data: dict) -> dict:
         "title": str(title)[:200],
         "referrer": str(referrer)[:300],
         "session_id": str(session_id)[:64],
+        "browser": browser_name,
+        "os_device": os_device,
         "user_agent": str(user_agent)[:400],
         "platform": str(platform)[:80],
         "language": str(language)[:60],
         "timezone": str(timezone_str)[:80],
         "screen": str(screen)[:40],
         "viewport": str(viewport)[:40],
+        "dpr": dpr,
+        "theme": theme,
         "cpu_cores": cpu_cores,
         "device_memory": device_memory,
         "connection": str(connection)[:60],
@@ -338,28 +429,55 @@ def _build_digest_email(target_date: str, visits: list[dict]) -> tuple[str, str,
     for key, v in sessions.items():
         loc = v.get("location") or {}
         loc_str = _format_location(loc)
+        if loc.get("country_code"):
+            loc_str = f"{loc_str} ({loc['country_code']})"
+        if loc.get("zip"):
+            loc_str = f"{loc_str} · {loc['zip']}"
+
+        coords_html = ""
+        if loc.get("lat") is not None and loc.get("lon") is not None:
+            lat_v, lon_v = loc["lat"], loc["lon"]
+            coords_html = (
+                f"<br><small style='color:#087a6e;'>"
+                f"<a href='https://maps.google.com/?q={lat_v},{lon_v}' style='color:#087a6e;text-decoration:none;'>"
+                f"Coords: {lat_v}, {lon_v}</a></small>"
+            )
+
+        org_info = loc.get("isp", "Unknown")
+        if loc.get("org") and loc.get("org") != loc.get("isp"):
+            org_info = f"{org_info} ({loc['org']})"
+        if loc.get("asn"):
+            org_info = f"{org_info} · {loc['asn']}"
+
         flags = []
+        if loc.get("mobile"):
+            flags.append("MOBILE")
         if loc.get("proxy"):
             flags.append("PROXY/VPN")
         if loc.get("hosting"):
             flags.append("DATACENTER/BOT")
-        flag_str = f"<br><small style='color:#d97706;'>[{', '.join(flags)}]</small>" if flags else ""
+        flag_str = f"<br><small style='color:#d97706;font-weight:600;'>[{', '.join(flags)}]</small>" if flags else ""
 
         pages_str = "<br>".join(f"<code>{html.escape(p)}</code>" for p in session_pages[key][:12])
-        hw_parts = []
-        if v.get("platform"):
-            hw_parts.append(v["platform"])
+        browser_label = v.get("browser") or _parse_user_agent(v.get("user_agent", ""))[0]
+        os_label = v.get("os_device") or _parse_user_agent(v.get("user_agent", ""))[1]
+
+        hw_parts = [f"{browser_label} on {os_label}"]
         if v.get("screen"):
             hw_parts.append(f"Screen {v['screen']}")
         if v.get("viewport"):
             hw_parts.append(f"View {v['viewport']}")
+        if v.get("dpr"):
+            hw_parts.append(f"DPR {v['dpr']}x")
         if v.get("cpu_cores"):
             hw_parts.append(f"{v['cpu_cores']} cores")
         if v.get("device_memory"):
             hw_parts.append(f"{v['device_memory']}GB RAM")
         if v.get("connection"):
             hw_parts.append(v["connection"])
-        hw_str = " · ".join(hw_parts) or "N/A"
+        if v.get("theme"):
+            hw_parts.append(f"Theme: {v['theme']}")
+        hw_str = " · ".join(hw_parts)
 
         rows_html.append(
             f"""
@@ -369,8 +487,9 @@ def _build_digest_email(target_date: str, visits: list[dict]) -> tuple[str, str,
               </td>
               <td style="padding:10px;border-bottom:1px solid #e2e8f0;font-size:12px;">
                 <strong>{html.escape(v.get('ip', 'unknown'))}</strong><br>
-                {html.escape(loc_str)}<br>
-                <small style="color:#64748b;">ISP: {html.escape(loc.get('isp', 'Unknown'))}</small>
+                {html.escape(loc_str)}
+                {coords_html}<br>
+                <small style="color:#64748b;">ISP: {html.escape(org_info)}</small>
                 {flag_str}
               </td>
               <td style="padding:10px;border-bottom:1px solid #e2e8f0;font-size:12px;">
