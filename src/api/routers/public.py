@@ -179,6 +179,19 @@ def get_blogs():
                 "created_at": "2026-07-24"
             }
         ]
+
+    iis_post = {
+        "title": "NemesIIS & The Out-of-Band IIS Patch: Zero-Days, Remediation & The Next Big Thing in Tech",
+        "slug": "iis-nemesiis-cve-2026-patch-guide",
+        "category": "Security & Future Tech",
+        "summary": "Deep-dive into Microsoft's actively exploited IIS vulnerabilities (CVE-2026-142748 'NemesIIS' & CVE-2026-105519), exact Windows Server KB patches, PowerShell verification, and why autonomous AI-driven patch pipelines are the next big thing in tech.",
+        "tags": ["Microsoft IIS", "CVE-2026-142748", "CVE-2026-105519", "DevSecOps", "Patch Management"],
+        "read_time": 7,
+        "created_at": "2026-12-12"
+    }
+    if not any(b.get("slug") == iis_post["slug"] for b in blogs):
+        blogs.insert(0, iis_post)
+
     return blogs
 
 

@@ -1,11 +1,14 @@
 import os
 import asyncio
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 # Core imports
 from api.core.config import BASE_DIR
 from api.core.logger import logger
+from api.core.bot_guard import classify_recon_request, is_ip_banned, record_recon_attempt
+from api.tasks.visitor_digest import extract_client_ip
 
 # Routers
 from api.routers import public, admin, news, telemetry
@@ -44,6 +47,23 @@ async def disable_cache_for_development(request: Request, call_next):
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
     return response
+
+
+# ── Recon & Scanner Protection Middleware ──
+@app.middleware("http")
+async def bot_guard_middleware(request: Request, call_next):
+    client_ip = extract_client_ip(request)
+    if is_ip_banned(client_ip):
+        return JSONResponse(status_code=403, content={"detail": "Forbidden"})
+
+    ua = request.headers.get("user-agent", "")
+    reason = classify_recon_request(request.url.path, ua)
+    if reason:
+        record_recon_attempt(request, reason)
+        return JSONResponse(status_code=403, content={"detail": "Forbidden"})
+
+    return await call_next(request)
+
 
 # ── Include Modular Routers ──
 app.include_router(public.router)

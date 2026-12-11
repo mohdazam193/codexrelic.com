@@ -449,13 +449,21 @@ def _build_digest_email(target_date: str, visits: list[dict]) -> tuple[str, str,
         if loc.get("asn"):
             org_info = f"{org_info} · {loc['asn']}"
 
+        ua_lower = (v.get("user_agent") or "").lower()
+        is_search_crawler = any(
+            bot in ua_lower
+            for bot in ("googlebot", "bingbot", "duckduckbot", "applebot", "linkedinbot", "twitterbot", "slackbot")
+        )
+
         flags = []
+        if is_search_crawler:
+            flags.append("SEARCH CRAWLER")
         if loc.get("mobile"):
             flags.append("MOBILE")
         if loc.get("proxy"):
             flags.append("PROXY/VPN")
-        if loc.get("hosting"):
-            flags.append("DATACENTER/BOT")
+        if loc.get("hosting") and not is_search_crawler:
+            flags.append("CLOUD/VPN")
         flag_str = f"<br><small style='color:#d97706;font-weight:600;'>[{', '.join(flags)}]</small>" if flags else ""
 
         pages_str = "<br>".join(f"<code>{html.escape(p)}</code>" for p in session_pages[key][:12])
@@ -509,6 +517,45 @@ def _build_digest_email(target_date: str, visits: list[dict]) -> tuple[str, str,
         "<tr><td colspan='4' style='padding:16px;text-align:center;color:#64748b;'>No visitors accessed the site today.</td></tr>"
     )
 
+    from api.core.bot_guard import get_recon_events_for_date
+    recon_events = get_recon_events_for_date(target_date)
+    recon_rows = "".join(
+        f"""
+        <tr>
+          <td style="padding:8px;border-bottom:1px solid #fee2e2;font-family:monospace;font-size:12px;">{html.escape(r.get('time', ''))}</td>
+          <td style="padding:8px;border-bottom:1px solid #fee2e2;font-size:12px;">
+            <strong>{html.escape(r.get('ip', ''))}</strong><br>
+            <small style="color:#64748b;">{html.escape(r.get('city', ''))}, {html.escape(r.get('country', ''))} · {html.escape(r.get('isp', ''))}</small>
+          </td>
+          <td style="padding:8px;border-bottom:1px solid #fee2e2;font-size:12px;">
+            <code>{html.escape(r.get('path', ''))}</code><br>
+            <small style="color:#64748b;">{html.escape((r.get('user_agent') or '')[:100])}</small>
+          </td>
+          <td style="padding:8px;border-bottom:1px solid #fee2e2;font-size:12px;color:#b91c1c;font-weight:600;">
+            {html.escape(r.get('action', 'BLOCKED'))}<br>
+            <small style="color:#64748b;font-weight:400;">{html.escape(r.get('reason', ''))}</small>
+          </td>
+        </tr>
+        """
+        for r in recon_events[:30]
+    )
+    recon_section_html = ""
+    if recon_events:
+        recon_section_html = f"""
+          <h4 style="margin:24px 0 10px;color:#b91c1c;">Security Watch — Blocked Recon &amp; Scanner Probes ({len(recon_events)})</h4>
+          <table style="width:100%;border-collapse:collapse;text-align:left;background:#fef2f2;border:1px solid #fecaca;">
+            <thead>
+              <tr style="background:#fee2e2;font-size:12px;color:#7f1d1d;">
+                <th style="padding:8px;border-bottom:1px solid #fca5a5;">Time</th>
+                <th style="padding:8px;border-bottom:1px solid #fca5a5;">Attacker IP &amp; Origin</th>
+                <th style="padding:8px;border-bottom:1px solid #fca5a5;">Probed Path &amp; UA</th>
+                <th style="padding:8px;border-bottom:1px solid #fca5a5;">Action</th>
+              </tr>
+            </thead>
+            <tbody>{recon_rows}</tbody>
+          </table>
+        """
+
     html_body = f"""
     <html>
       <body style="font-family:Inter,Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:24px;">
@@ -554,6 +601,7 @@ def _build_digest_email(target_date: str, visits: list[dict]) -> tuple[str, str,
             </thead>
             <tbody>{table_body}</tbody>
           </table>
+          {recon_section_html}
         </div>
       </body>
     </html>
