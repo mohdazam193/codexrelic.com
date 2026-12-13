@@ -7,7 +7,12 @@ from fastapi.staticfiles import StaticFiles
 # Core imports
 from api.core.config import BASE_DIR
 from api.core.logger import logger
-from api.core.bot_guard import classify_threat, is_ip_banned, record_recon_attempt
+from api.core.bot_guard import (
+    backfill_threats_from_visitor_logs,
+    classify_threat,
+    is_ip_banned,
+    record_recon_attempt,
+)
 from api.tasks.visitor_digest import extract_client_ip
 
 # Routers
@@ -79,6 +84,7 @@ app.include_router(admin.router)
 @app.on_event("startup")
 async def startup_event():
     logger.info("Server starting up...")
+    backfill_threats_from_visitor_logs()
     asyncio.create_task(fetch_tech_news_task())
     asyncio.create_task(fetch_cve_feed_task())
     asyncio.create_task(visitor_digest_task())

@@ -278,6 +278,59 @@ def get_active_bans() -> dict[str, float]:
     return {ip: exp for ip, exp in _banned_ips.items() if exp > now_ts}
 
 
+def backfill_threats_from_visitor_logs() -> int:
+    """Import any historical recon/scanner hits already stored in MongoDB visitor_logs."""
+    if not (DB_CONNECTED and db is not None):
+        return 0
+    try:
+        threat_col = db.get_collection("threat_events")
+        if threat_col.count_documents({}, limit=1) > 0:
+            return 0  # Already populated
+
+        visitor_col = db.get_collection("visitor_logs")
+        imported = 0
+        for doc in visitor_col.find({}, {"_id": 0}).sort("timestamp_utc", -1).limit(1000):
+            page = doc.get("page") or "/"
+            ua = doc.get("user_agent") or ""
+            threat = classify_threat(page, "", ua)
+            if not threat:
+                continue
+            vec, surf, sev = threat
+            loc = doc.get("location") or {}
+            event = {
+                "date": doc.get("date", ""),
+                "time": doc.get("time", ""),
+                "timestamp_utc": doc.get("timestamp_utc", ""),
+                "ip": doc.get("ip", "unknown"),
+                "country": loc.get("country", "Unknown"),
+                "country_code": loc.get("country_code", ""),
+                "region": loc.get("region", ""),
+                "city": loc.get("city", "Unknown"),
+                "lat": loc.get("lat"),
+                "lon": loc.get("lon"),
+                "isp": loc.get("isp", "Unknown"),
+                "asn": loc.get("asn", ""),
+                "method": "GET",
+                "path": page[:220],
+                "user_agent": ua[:220],
+                "vector": vec,
+                "reason": vec,
+                "target_surface": surf,
+                "severity": sev,
+                "action": "HISTORICAL (LOGGED)",
+                "auto_banned": False,
+            }
+            threat_col.insert_one(event)
+            imported += 1
+
+        if imported:
+            logger.info(f"Backfilled {imported} historical threat events from visitor_logs.")
+        return imported
+    except Exception as e:
+        logger.warning(f"Failed to backfill historical threats: {e}")
+        return 0
+
+
 def get_attack_matrix_data(
     vector_filter: str | None = None,
     q: str | None = None,
