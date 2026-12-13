@@ -1,28 +1,41 @@
+import asyncio
+import json
+import os
 import re
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
-from fastapi import Request
+from fastapi import Request, WebSocket
 
+from api.core.config import THREAT_EVENTS_FILE
+from api.core.database import DB_CONNECTED, db
 from api.core.logger import logger
 from api.tasks.visitor_digest import _lookup_ip_geo_sync, _now_local, extract_client_ip
 
-# Paths commonly probed by automated vulnerability scanners & recon bots
-RECON_PATH_RE = re.compile(
-    r"(?:"
-    r"/\.env|/\.git|/\.svn|/\.hg|/\.ds_store|/\.aws|/\.ssh|/\.htaccess|/\.htpasswd|"
-    r"/wp-login\.php|/wp-admin|/wp-content|/wp-includes|/xmlrpc\.php|/wordpress|"
-    r"/phpmyadmin|/pma|/myadmin|/adminer|/mysql|"
-    r"/actuator|/jolokia|/solr|/jenkins|/hudson|/console|/manager/html|"
-    r"/cgi-bin|/boaform|/HNAP1|/sdk|/vendor/phpunit|/phpunit|/eval-stdin\.php|"
-    r"/telescope|/debug/default/view|/server-status|/server-info|"
-    r"/etc/passwd|/proc/self|\.\./|\.\.%2f"
-    r")",
+# ── Vector & Target Classification Rules ──
+SECRETS_PATH_RE = re.compile(
+    r"(?:/\.env|/\.git|/\.svn|/\.hg|/\.ds_store|/\.aws|/\.ssh|/\.htaccess|/\.htpasswd|/config\.json|/secrets)",
+    re.IGNORECASE,
+)
+CMS_ADMIN_PATH_RE = re.compile(
+    r"(?:/wp-login\.php|/wp-admin|/wp-content|/wp-includes|/xmlrpc\.php|/wordpress|/phpmyadmin|/pma|/myadmin|/adminer|/mysql|/manager/html|/console)",
+    re.IGNORECASE,
+)
+RCE_EXPLOIT_PATH_RE = re.compile(
+    r"(?:/actuator|/jolokia|/solr|/jenkins|/hudson|/cgi-bin|/boaform|/HNAP1|/sdk|/vendor/phpunit|/phpunit|/eval-stdin\.php|/telescope|/debug/default/view|/server-status|/server-info|\$\{jndi:)",
+    re.IGNORECASE,
+)
+TRAVERSAL_PATH_RE = re.compile(
+    r"(?:\.\./|\.\.%2f|\.\.%5c|/etc/passwd|/etc/shadow|/proc/self)",
+    re.IGNORECASE,
+)
+INJECTION_RE = re.compile(
+    r"(?:union\s+select|;\s*drop\s+table|'\s*or\s+1=1|<\s*script|javascript:|onerror\s*=|onload\s*=|xp_cmdshell)",
     re.IGNORECASE,
 )
 
-# Offensive / recon scanner User-Agents (never used by normal browsers or search engines)
+# Offensive / recon scanner User-Agents
 RECON_UA_RE = re.compile(
     r"(?:"
     r"nuclei|nikto|sqlmap|gobuster|dirbuster|dirsearch|ffuf|feroxbuster|wfuzz|"
@@ -32,20 +45,38 @@ RECON_UA_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Legitimate search/social crawlers (allowed, not blocked)
-SEARCH_CRAWLER_RE = re.compile(
-    r"(?:googlebot|bingbot|duckduckbot|yandexbot|baiduspider|applebot|linkedinbot|twitterbot|facebookexternalhit|slackbot|discordbot)",
-    re.IGNORECASE,
-)
-
 AUTO_BAN_THRESHOLD = 3
-AUTO_BAN_WINDOW_SECONDS = 3600   # 1 hour
+AUTO_BAN_WINDOW_SECONDS = 3600    # 1 hour
 AUTO_BAN_DURATION_SECONDS = 21600  # 6 hours
+MAX_THREAT_EVENTS = 500
 
 _offense_timestamps: dict[str, list[float]] = defaultdict(list)
 _banned_ips: dict[str, float] = {}  # ip -> ban_expiry_epoch
-_recon_events: list[dict] = []
-MAX_RECON_EVENTS = 500
+_threat_ws_clients: set[WebSocket] = set()
+
+
+def _load_local_threats() -> list[dict]:
+    if not os.path.exists(THREAT_EVENTS_FILE):
+        return []
+    try:
+        with open(THREAT_EVENTS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, list) else []
+    except Exception as e:
+        logger.error(f"Error loading threat events JSON: {e}")
+    return []
+
+
+def _save_local_threats(events: list[dict]) -> None:
+    try:
+        os.makedirs(os.path.dirname(THREAT_EVENTS_FILE), exist_ok=True)
+        with open(THREAT_EVENTS_FILE, "w", encoding="utf-8") as f:
+            json.dump(events[-MAX_THREAT_EVENTS:], f, indent=2)
+    except Exception as e:
+        logger.error(f"Error saving threat events JSON: {e}")
+
+
+_recon_events: list[dict] = _load_local_threats()
 
 
 def is_ip_banned(ip: str) -> bool:
@@ -58,62 +89,272 @@ def is_ip_banned(ip: str) -> bool:
     return False
 
 
-def classify_recon_request(path: str, user_agent: str) -> str | None:
-    """Return recon reason string if request is a scanner/recon probe, else None."""
-    # Never interfere with ACME SSL challenges
+def _infer_target_surface(path: str, vector: str) -> str:
+    low = path.lower()
+    if "/.git" in low or "/.svn" in low or "/.hg" in low:
+        return "Source Code & Git History"
+    if "/.env" in low or "/.aws" in low or "/.ssh" in low or "secret" in low:
+        return "Environment & Cloud Credentials"
+    if "wp-" in low or "xmlrpc" in low or "wordpress" in low:
+        return "WordPress / CMS Endpoints"
+    if "phpmyadmin" in low or "adminer" in low or "/pma" in low or "mysql" in low:
+        return "Database Admin Console"
+    if "actuator" in low or "jolokia" in low or "solr" in low or "jndi" in low:
+        return "Java / Spring Boot Runtime"
+    if "phpunit" in low or "eval-stdin" in low or "cgi-bin" in low:
+        return "PHP / CGI Execution Engine"
+    if "/etc/passwd" in low or "/proc/self" in low or ".." in low:
+        return "OS Filesystem & Config"
+    if "/api/login" in low or "/admin" in low:
+        return "Admin Authentication Portal"
+    if vector == "SQL Injection / XSS Probe":
+        return "Web Query & API Input Layer"
+    return "Web Application Surface"
+
+
+def classify_threat(path: str, query: str, user_agent: str) -> tuple[str, str, str] | None:
+    """Return (attack_vector, target_surface, severity) or None if benign."""
     if path.startswith("/.well-known/acme-challenge"):
         return None
-    if RECON_PATH_RE.search(path):
-        return "Sensitive/Recon Path Probe"
+
+    full_target = f"{path}?{query}" if query else path
+
+    if SECRETS_PATH_RE.search(full_target):
+        vector = "Credential & Secret Harvesting"
+        return vector, _infer_target_surface(full_target, vector), "CRITICAL"
+
+    if RCE_EXPLOIT_PATH_RE.search(full_target):
+        vector = "RCE & Framework Exploit Probe"
+        return vector, _infer_target_surface(full_target, vector), "CRITICAL"
+
+    if TRAVERSAL_PATH_RE.search(full_target):
+        vector = "Path Traversal & LFI"
+        return vector, _infer_target_surface(full_target, vector), "CRITICAL"
+
+    if INJECTION_RE.search(full_target):
+        vector = "SQL Injection / XSS Probe"
+        return vector, _infer_target_surface(full_target, vector), "HIGH"
+
+    if CMS_ADMIN_PATH_RE.search(full_target):
+        vector = "CMS & Admin Panel Exploitation"
+        return vector, _infer_target_surface(full_target, vector), "HIGH"
+
     if user_agent and RECON_UA_RE.search(user_agent):
-        return "Recon Scanner User-Agent"
+        vector = "Automated Vulnerability Scanner"
+        return vector, _infer_target_surface(full_target, vector), "HIGH"
+
     return None
 
 
-def record_recon_attempt(request: Request, reason: str) -> dict:
-    """Record a blocked recon probe and auto-ban repeat offenders."""
+def classify_recon_request(path: str, user_agent: str) -> str | None:
+    """Backward-compatible wrapper returning attack vector string or None."""
+    res = classify_threat(path, "", user_agent)
+    return res[0] if res else None
+
+
+async def _broadcast_threat(event: dict) -> None:
+    if not _threat_ws_clients:
+        return
+    dead: list[WebSocket] = []
+    for ws in list(_threat_ws_clients):
+        try:
+            await ws.send_json({"type": "threat_event", "event": event})
+        except Exception:
+            dead.append(ws)
+    for ws in dead:
+        _threat_ws_clients.discard(ws)
+
+
+def register_threat_ws(ws: WebSocket) -> None:
+    _threat_ws_clients.add(ws)
+
+
+def unregister_threat_ws(ws: WebSocket) -> None:
+    _threat_ws_clients.discard(ws)
+
+
+def record_recon_attempt(
+    request: Request,
+    vector: str,
+    target_surface: str | None = None,
+    severity: str = "HIGH",
+    force_ban_hit: bool = False,
+) -> dict:
+    """Record a blocked threat event, auto-ban repeat offenders, persist, and broadcast."""
     ip = extract_client_ip(request)
     now_ts = time.time()
     now_local = _now_local()
 
-    # Track repeat offenses in sliding 1h window
     recent = [t for t in _offense_timestamps[ip] if now_ts - t < AUTO_BAN_WINDOW_SECONDS]
     recent.append(now_ts)
     _offense_timestamps[ip] = recent
 
     auto_banned = False
-    if len(recent) >= AUTO_BAN_THRESHOLD and not is_ip_banned(ip):
+    if force_ban_hit:
+        action = "BANNED IP REJECTED (403)"
+    elif len(recent) >= AUTO_BAN_THRESHOLD and not is_ip_banned(ip):
         _banned_ips[ip] = now_ts + AUTO_BAN_DURATION_SECONDS
         auto_banned = True
+        action = "AUTO-BANNED (6h)"
         logger.warning(f"Auto-banned recon IP {ip} for 6h after {len(recent)} probes")
+    elif is_ip_banned(ip):
+        action = "BANNED IP REJECTED (403)"
+    else:
+        action = "BLOCKED (403)"
 
     geo = _lookup_ip_geo_sync(ip)
+    raw_path = str(request.url.path)[:200]
+    raw_query = str(request.url.query or "")[:120]
+    full_path = f"{raw_path}?{raw_query}" if raw_query else raw_path
+
     event = {
         "date": now_local.strftime("%Y-%m-%d"),
         "time": now_local.strftime("%H:%M:%S"),
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "ip": ip,
         "country": geo.get("country", "Unknown"),
+        "country_code": geo.get("country_code", ""),
+        "region": geo.get("region", ""),
         "city": geo.get("city", "Unknown"),
+        "lat": geo.get("lat"),
+        "lon": geo.get("lon"),
         "isp": geo.get("isp", "Unknown"),
         "asn": geo.get("asn", ""),
-        "path": str(request.url.path)[:200],
-        "user_agent": (request.headers.get("user-agent") or "")[:200],
-        "reason": reason,
-        "action": "AUTO-BANNED (6h)" if auto_banned else "BLOCKED (403)",
+        "method": request.method,
+        "path": full_path[:220],
+        "user_agent": (request.headers.get("user-agent") or "Unknown")[:220],
+        "vector": vector,
+        "reason": vector,
+        "target_surface": target_surface or _infer_target_surface(full_path, vector),
+        "severity": severity,
+        "action": action,
+        "auto_banned": auto_banned,
     }
 
     _recon_events.append(event)
-    if len(_recon_events) > MAX_RECON_EVENTS:
-        del _recon_events[:-MAX_RECON_EVENTS]
+    if len(_recon_events) > MAX_THREAT_EVENTS:
+        del _recon_events[:-MAX_THREAT_EVENTS]
+    _save_local_threats(_recon_events)
+
+    if DB_CONNECTED and db is not None:
+        try:
+            db.get_collection("threat_events").insert_one(dict(event))
+        except Exception as e:
+            logger.warning(f"Failed to persist threat event to MongoDB: {e}")
+
+    try:
+        loop = asyncio.get_running_loop()
+        loop.create_task(_broadcast_threat(event))
+    except RuntimeError:
+        pass
 
     return event
 
 
+def _get_all_threat_events(limit: int = 300) -> list[dict]:
+    if DB_CONNECTED and db is not None:
+        try:
+            docs = list(
+                db.get_collection("threat_events")
+                .find({}, {"_id": 0})
+                .sort("timestamp_utc", -1)
+                .limit(limit)
+            )
+            if docs:
+                return docs
+        except Exception as e:
+            logger.warning(f"Failed to query threat_events from MongoDB: {e}")
+
+    return list(reversed(_recon_events[-limit:]))
+
+
 def get_recon_events_for_date(target_date: str) -> list[dict]:
-    return [e for e in _recon_events if e.get("date") == target_date]
+    events = _get_all_threat_events(limit=500)
+    return [e for e in events if e.get("date") == target_date]
 
 
 def get_active_bans() -> dict[str, float]:
     now_ts = time.time()
     return {ip: exp for ip, exp in _banned_ips.items() if exp > now_ts}
+
+
+def get_attack_matrix_data(
+    vector_filter: str | None = None,
+    q: str | None = None,
+) -> dict:
+    """Build real-time Attack Matrix summary, distributions, and filtered threat stream."""
+    all_events = _get_all_threat_events(limit=300)
+    active_bans = get_active_bans()
+
+    vector_counts = Counter(e.get("vector", "Unknown") for e in all_events)
+    target_counts = Counter(e.get("target_surface", "Web Application Surface") for e in all_events)
+    origin_counts = Counter(
+        f"{e.get('country', 'Unknown')}|{e.get('city', 'Unknown')}|{e.get('country_code', '')}"
+        for e in all_events
+    )
+    unique_ips = {e.get("ip") for e in all_events if e.get("ip")}
+
+    filtered = all_events
+    if vector_filter and vector_filter.lower() != "all":
+        vf = vector_filter.lower().strip()
+        if vf == "banned":
+            filtered = [e for e in filtered if "BANNED" in (e.get("action") or "")]
+        else:
+            filtered = [e for e in filtered if vf in (e.get("vector") or "").lower()]
+
+    if q and q.strip():
+        needle = q.strip().lower()
+        filtered = [
+            e
+            for e in filtered
+            if needle in (e.get("ip") or "").lower()
+            or needle in (e.get("country") or "").lower()
+            or needle in (e.get("city") or "").lower()
+            or needle in (e.get("isp") or "").lower()
+            or needle in (e.get("path") or "").lower()
+            or needle in (e.get("vector") or "").lower()
+            or needle in (e.get("target_surface") or "").lower()
+        ]
+
+    total = len(all_events)
+    vectors = [
+        {
+            "name": name,
+            "count": cnt,
+            "percent": round((cnt / total) * 100, 1) if total else 0,
+        }
+        for name, cnt in vector_counts.most_common()
+    ]
+    targets = [
+        {
+            "name": name,
+            "count": cnt,
+            "percent": round((cnt / total) * 100, 1) if total else 0,
+        }
+        for name, cnt in target_counts.most_common(8)
+    ]
+    origins = []
+    for key, cnt in origin_counts.most_common(10):
+        country, city, cc = key.split("|", 2)
+        origins.append(
+            {
+                "country": country,
+                "city": city,
+                "country_code": cc,
+                "count": cnt,
+            }
+        )
+
+    return {
+        "stats": {
+            "total_blocked": total,
+            "unique_attackers": len(unique_ips),
+            "active_bans": len(active_bans),
+            "top_vector": vectors[0]["name"] if vectors else "None",
+            "top_country": origins[0]["country"] if origins else "None",
+        },
+        "vectors": vectors,
+        "targets": targets,
+        "origins": origins,
+        "events": filtered[:120],
+    }

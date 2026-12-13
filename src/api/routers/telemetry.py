@@ -3,6 +3,7 @@ import time
 import os
 import asyncio
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from api.core.bot_guard import register_threat_ws, unregister_threat_ws
 from api.core.logger import logger
 
 router = APIRouter(prefix="/api/ws")
@@ -56,3 +57,20 @@ async def websocket_vm_stats(websocket: WebSocket):
         logger.info("WebSocket client disconnected from VM stats stream.")
     except Exception as e:
         logger.error(f"WebSocket error: {e}")
+
+
+@router.websocket("/threats")
+async def websocket_threat_stream(websocket: WebSocket):
+    await websocket.accept()
+    register_threat_ws(websocket)
+    try:
+        while True:
+            # Keep connection alive; incoming messages are ignored
+            await asyncio.sleep(30)
+            await websocket.send_json({"type": "heartbeat"})
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        pass
+    finally:
+        unregister_threat_ws(websocket)

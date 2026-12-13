@@ -5,6 +5,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Query
 
+from api.core.bot_guard import get_attack_matrix_data
 from api.core.config import DAILY_LEARNINGS_FILE
 from api.core.logger import logger
 
@@ -155,3 +156,12 @@ def get_daily_learnings():
     except Exception as e:
         logger.error(f"Error loading daily learnings JSON: {e}")
     return []
+
+
+@router.get("/threats")
+def get_attack_matrix(
+    vector: Optional[str] = Query(default=None, description="Filter by attack vector or 'banned'"),
+    q: Optional[str] = Query(default=None, description="Search by IP, country, city, path, or target"),
+):
+    """Return real-time Attack Matrix stats, vectors, targeted surfaces, origins, and events."""
+    return get_attack_matrix_data(vector_filter=vector, q=q)

@@ -55,6 +55,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://codexrelic.com/attack-matrix.html</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>always</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://codexrelic.com/tools.html</loc>
     <lastmod>2026-09-12</lastmod>
     <changefreq>monthly</changefreq>

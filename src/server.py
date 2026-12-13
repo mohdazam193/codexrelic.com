@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 # Core imports
 from api.core.config import BASE_DIR
 from api.core.logger import logger
-from api.core.bot_guard import classify_recon_request, is_ip_banned, record_recon_attempt
+from api.core.bot_guard import classify_threat, is_ip_banned, record_recon_attempt
 from api.tasks.visitor_digest import extract_client_ip
 
 # Routers
@@ -53,13 +53,17 @@ async def disable_cache_for_development(request: Request, call_next):
 @app.middleware("http")
 async def bot_guard_middleware(request: Request, call_next):
     client_ip = extract_client_ip(request)
+    ua = request.headers.get("user-agent", "")
+    threat = classify_threat(request.url.path, request.url.query, ua)
+
     if is_ip_banned(client_ip):
+        vec, surf, sev = threat if threat else ("Repeat Banned IP Access", "Protected Site Perimeter", "HIGH")
+        record_recon_attempt(request, vec, target_surface=surf, severity=sev, force_ban_hit=True)
         return JSONResponse(status_code=403, content={"detail": "Forbidden"})
 
-    ua = request.headers.get("user-agent", "")
-    reason = classify_recon_request(request.url.path, ua)
-    if reason:
-        record_recon_attempt(request, reason)
+    if threat:
+        vec, surf, sev = threat
+        record_recon_attempt(request, vec, target_surface=surf, severity=sev)
         return JSONResponse(status_code=403, content={"detail": "Forbidden"})
 
     return await call_next(request)
