@@ -135,23 +135,33 @@ stages:
               failOnStdErr: false
               inline: |
                 cd ${{ parameters.deployFolder }}
-                
+
+                # Switch away from sudo-rs if classic sudo.ws is available
+                if [ -x /usr/bin/sudo.ws ]; then
+                  sudo update-alternatives --set sudo /usr/bin/sudo.ws >/dev/null 2>&1 || true
+                fi
+
+                # Wrapper to filter sudo-rs oracle-cloud-agent sudoers parse noise from stderr
+                kctl() {
+                  sudo kubectl "$@" 2> >(grep -v -E '100-oracle-cloud-agent-users|MULTIPATH_SYSTEMD|UM_SYSTEMD|wildcards are not allowed|garbage at end of line|^\s*\^' >&2)
+                }
+
                 # Install cert-manager if not installed
-                sudo kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.14.4/cert-manager.yaml
-                sudo kubectl wait --for=condition=Available deployment/cert-manager-webhook -n cert-manager --timeout=120s || true
+                kctl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.14.4/cert-manager.yaml
+                kctl wait --for=condition=Available deployment/cert-manager-webhook -n cert-manager --timeout=120s || true
                 
                 # Apply ClusterIssuer
-                sudo kubectl apply -f k8s-manifests/clusterissuer.yaml || echo "ClusterIssuer applied"
+                kctl apply -f k8s-manifests/clusterissuer.yaml || echo "ClusterIssuer applied"
                 
                 # Ensure namespace exists
-                sudo kubectl create namespace ${{ parameters.namespace }} --dry-run=client -o yaml | sudo kubectl apply -f -
-                sudo kubectl create namespace observability --dry-run=client -o yaml | sudo kubectl apply -f -
+                kctl create namespace ${{ parameters.namespace }} --dry-run=client -o yaml | kctl apply -f -
+                kctl create namespace observability --dry-run=client -o yaml | kctl apply -f -
                 
                 # Create/Update Kubernetes Secret from .env file
-                sudo kubectl create secret generic codexrelic-secrets \
+                kctl create secret generic codexrelic-secrets \
                   --namespace=${{ parameters.namespace }} \
                   --from-env-file=.env.${{ parameters.namespace }} \
-                  --dry-run=client -o yaml | sudo kubectl apply -f -
+                  --dry-run=client -o yaml | kctl apply -f -
                   
                 # Install Helm if not present
                 if ! command -v helm &> /dev/null
@@ -256,11 +266,11 @@ stages:
                 fi
                 
                 # Clean up orphaned Rollout resources from the previous architecture to prevent selector conflicts
-                sudo kubectl delete service codexrelic-api-service -n ${{ parameters.namespace }} --ignore-not-found=true 2>/dev/null || true
+                kctl delete service codexrelic-api-service -n ${{ parameters.namespace }} --ignore-not-found=true 2>/dev/null || true
                 
                 # Preserve real client source IPs in K3s Traefik (prevent SNAT to 10.42.0.1)
-                sudo kubectl patch svc traefik -n kube-system -p '{"spec":{"externalTrafficPolicy":"Local"}}' 2>/dev/null || true
+                kctl patch svc traefik -n kube-system -p '{"spec":{"externalTrafficPolicy":"Local"}}' 2>/dev/null || true
 
                 # Deploy the application using standard Kubernetes manifests
-                sudo kubectl apply -f final-manifests.yaml
+                kctl apply -f final-manifests.yaml
 
