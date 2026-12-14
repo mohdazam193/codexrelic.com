@@ -1,0 +1,38 @@
+trigger: none
+
+schedules:
+- cron: "0 */6 * * *" # Check PyPI every 6 hours for new stable library releases
+  displayName: "Automated Dependency Upgrade Check"
+  branches:
+    include:
+    - main
+  always: true
+
+pool:
+  vmImage: 'ubuntu-26.04'
+
+steps:
+- checkout: self
+  persistCredentials: true
+
+- script: |
+    echo "Checking PyPI for newer stable library versions..."
+    echo "precedence ::ffff:0:0/96  100" | sudo tee -a /etc/gai.conf >/dev/null || true
+    python3 automation/07-dependency-sync/upgrade_requirements.py src/requirements.txt
+  displayName: 'Check & Upgrade src/requirements.txt'
+
+- script: |
+    echo "Verifying upgraded dependencies install and compile cleanly..."
+    python3 -m pip install --prefer-binary --no-compile --default-timeout=45 --retries 3 -r src/requirements.txt
+    python3 -m compileall -q src/api src/server.py
+  condition: and(succeeded(), eq(variables['UPGRADED'], 'true'))
+  displayName: 'Verify Dependency Resolution & Syntax'
+
+- script: |
+    git config user.name "codexrelic-ci-bot"
+    git config user.email "ci-bot@codexrelic.com"
+    git add src/requirements.txt
+    git commit -m "chore(deps): auto-upgrade $(UPGRADE_SUMMARY)"
+    git push origin HEAD:main
+  condition: and(succeeded(), eq(variables['UPGRADED'], 'true'))
+  displayName: 'Commit & Push Upgraded Dependencies to main'
