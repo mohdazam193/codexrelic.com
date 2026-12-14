@@ -12,6 +12,7 @@ from api.core.bot_guard import (
     classify_threat,
     is_ip_banned,
     record_recon_attempt,
+    trigger_breach_alert,
 )
 from api.tasks.visitor_digest import extract_client_ip
 
@@ -71,7 +72,46 @@ async def bot_guard_middleware(request: Request, call_next):
         record_recon_attempt(request, vec, target_surface=surf, severity=sev)
         return JSONResponse(status_code=403, content={"detail": "Forbidden"})
 
-    return await call_next(request)
+    response = await call_next(request)
+    path = request.url.path
+    status = response.status_code
+
+    # Audit anomalous/bypass/success events that reached the application
+    if status >= 500:
+        trigger_breach_alert(
+            request,
+            "Unhandled Server Error / Potential Exploit",
+            f"Application Endpoint ({path})",
+            status,
+            label="WENT THROUGH · BREACH ALERT",
+        )
+    elif path in ("/api/login", "/api/upload") and request.method == "POST" and status < 400:
+        trigger_breach_alert(
+            request,
+            "Sensitive Admin Action Succeeded",
+            f"Admin Endpoint ({path})",
+            status,
+            label="SUCCESS ALERT",
+        )
+    elif path == "/api/login" and status in (401, 429):
+        record_recon_attempt(
+            request,
+            "Admin Brute-Force Attempt",
+            target_surface="Admin Authentication Portal",
+            severity="HIGH",
+            custom_action=f"REJECTED (HTTP {status})",
+        )
+    elif status == 404 and not path.startswith(("/favicon", "/apple-touch-icon", "/.well-known", "/assets")):
+        if not path.endswith((".html", ".css", ".js", ".png", ".jpg", ".svg", ".ico")):
+            record_recon_attempt(
+                request,
+                "Unmapped Endpoint Probe",
+                target_surface="Web Application Surface",
+                severity="MEDIUM",
+                custom_action="REACHED APP (HTTP 404)",
+            )
+
+    return response
 
 
 # ── Include Modular Routers ──

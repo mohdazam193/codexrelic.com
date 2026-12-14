@@ -1,25 +1,37 @@
 import asyncio
+import html
 import json
 import os
 import re
+import smtplib
 import time
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 
 from fastapi import Request, WebSocket
 
-from api.core.config import THREAT_EVENTS_FILE
+from api.core.config import (
+    BANNED_IPS_FILE,
+    CONTACT_RECIPIENT_EMAIL,
+    SMTP_HOST,
+    SMTP_PASS,
+    SMTP_PORT,
+    SMTP_USER,
+    THREAT_EVENTS_FILE,
+)
 from api.core.database import DB_CONNECTED, db
 from api.core.logger import logger
 from api.tasks.visitor_digest import _lookup_ip_geo_sync, _now_local, extract_client_ip
 
 # ── Vector & Target Classification Rules ──
 SECRETS_PATH_RE = re.compile(
-    r"(?:/\.env|/\.git|/\.svn|/\.hg|/\.ds_store|/\.aws|/\.ssh|/\.htaccess|/\.htpasswd|/config\.json|/secrets)",
+    r"(?:/\.env|/\.git|/\.svn|/\.hg|/\.ds_store|/\.aws|/\.ssh|/\.htaccess|/\.htpasswd|/\.vscode|/\.idea|/config\.json|/secrets|/Dockerfile|/docker-compose|/package\.json|\.(?:sql|bak|tar\.gz|zip|old|swp)$)",
     re.IGNORECASE,
 )
 CMS_ADMIN_PATH_RE = re.compile(
-    r"(?:/wp-login\.php|/wp-admin|/wp-content|/wp-includes|/xmlrpc\.php|/wordpress|/phpmyadmin|/pma|/myadmin|/adminer|/mysql|/manager/html|/console)",
+    r"(?:/wp-login\.php|/wp-admin|/wp-content|/wp-includes|/xmlrpc\.php|/wordpress|/phpmyadmin|/pma|/myadmin|/adminer|/mysql|/manager/html|/console|/autodiscover|/owa/|/ecp/|\.(?:php|asp|aspx|jsp)$)",
     re.IGNORECASE,
 )
 RCE_EXPLOIT_PATH_RE = re.compile(
@@ -40,19 +52,70 @@ RECON_UA_RE = re.compile(
     r"(?:"
     r"nuclei|nikto|sqlmap|gobuster|dirbuster|dirsearch|ffuf|feroxbuster|wfuzz|"
     r"masscan|zgrab|nmap|acunetix|nessus|openvas|wpscan|havij|commix|"
-    r"censysinspect|shodan|expanse|internetmeasurement|paloaltonetworks"
+    r"censysinspect|shodan|expanse|internetmeasurement|paloaltonetworks|"
+    r"python-requests|go-http-client|libwww-perl|scrapy"
     r")",
     re.IGNORECASE,
 )
 
 AUTO_BAN_THRESHOLD = 3
-AUTO_BAN_WINDOW_SECONDS = 3600    # 1 hour
-AUTO_BAN_DURATION_SECONDS = 21600  # 6 hours
+AUTO_BAN_WINDOW_SECONDS = 3600      # 1 hour
+AUTO_BAN_DURATION_SECONDS = 172800  # 48 hours
 MAX_THREAT_EVENTS = 500
 
 _offense_timestamps: dict[str, list[float]] = defaultdict(list)
-_banned_ips: dict[str, float] = {}  # ip -> ban_expiry_epoch
 _threat_ws_clients: set[WebSocket] = set()
+
+
+def _load_local_bans() -> dict[str, dict]:
+    if not os.path.exists(BANNED_IPS_FILE):
+        return {}
+    try:
+        with open(BANNED_IPS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, dict) else {}
+    except Exception as e:
+        logger.error(f"Error loading banned IPs JSON: {e}")
+    return {}
+
+
+def _save_local_bans(bans: dict[str, dict]) -> None:
+    try:
+        os.makedirs(os.path.dirname(BANNED_IPS_FILE), exist_ok=True)
+        with open(BANNED_IPS_FILE, "w", encoding="utf-8") as f:
+            json.dump(bans, f, indent=2)
+    except Exception as e:
+        logger.error(f"Error saving banned IPs JSON: {e}")
+
+
+def _load_initial_bans() -> dict[str, dict]:
+    bans = _load_local_bans()
+    if DB_CONNECTED and db is not None:
+        try:
+            for doc in db.get_collection("banned_ips").find({}, {"_id": 0}):
+                ip = doc.get("ip")
+                if ip:
+                    bans[ip] = doc
+        except Exception as e:
+            logger.warning(f"Failed to load banned_ips from MongoDB: {e}")
+    return bans
+
+
+_banned_ips: dict[str, dict] = _load_initial_bans()
+
+
+def _persist_ban(ip: str, record: dict) -> None:
+    _banned_ips[ip] = record
+    _save_local_bans(_banned_ips)
+    if DB_CONNECTED and db is not None:
+        try:
+            db.get_collection("banned_ips").update_one(
+                {"ip": ip},
+                {"$set": dict(record)},
+                upsert=True,
+            )
+        except Exception as e:
+            logger.warning(f"Failed to persist ban for {ip} to MongoDB: {e}")
 
 
 def _load_local_threats() -> list[dict]:
@@ -80,12 +143,15 @@ _recon_events: list[dict] = _load_local_threats()
 
 
 def is_ip_banned(ip: str) -> bool:
-    expiry = _banned_ips.get(ip)
-    if not expiry:
+    entry = _banned_ips.get(ip)
+    if not entry:
         return False
-    if time.time() < expiry:
+    if entry.get("permanent"):
         return True
-    _banned_ips.pop(ip, None)
+    expiry = entry.get("expires_at")
+    if expiry and time.time() < expiry:
+        return True
+    # 48h ban has expired; keep record (ban_count >= 1) so any future attempt escalates to permanent ban
     return False
 
 
@@ -179,8 +245,9 @@ def record_recon_attempt(
     target_surface: str | None = None,
     severity: str = "HIGH",
     force_ban_hit: bool = False,
+    custom_action: str | None = None,
 ) -> dict:
-    """Record a blocked threat event, auto-ban repeat offenders, persist, and broadcast."""
+    """Record a blocked or reached threat event, auto-ban repeat offenders, persist, and broadcast."""
     ip = extract_client_ip(request)
     now_ts = time.time()
     now_local = _now_local()
@@ -190,15 +257,39 @@ def record_recon_attempt(
     _offense_timestamps[ip] = recent
 
     auto_banned = False
-    if force_ban_hit:
-        action = "BANNED IP REJECTED (403)"
-    elif len(recent) >= AUTO_BAN_THRESHOLD and not is_ip_banned(ip):
-        _banned_ips[ip] = now_ts + AUTO_BAN_DURATION_SECONDS
+    existing_ban = _banned_ips.get(ip)
+
+    if custom_action:
+        action = custom_action
+    elif force_ban_hit:
+        action = "PERMANENTLY BANNED (403)" if (existing_ban and existing_ban.get("permanent")) else "BANNED IP REJECTED (403)"
+    elif existing_ban and existing_ban.get("ban_count", 0) >= 1 and not is_ip_banned(ip):
+        # Prior 48h ban expired, and IP made an additional attempt -> ban forever!
+        ban_record = {
+            "ip": ip,
+            "ban_count": existing_ban.get("ban_count", 1) + 1,
+            "permanent": True,
+            "expires_at": None,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        _persist_ban(ip, ban_record)
         auto_banned = True
-        action = "AUTO-BANNED (6h)"
-        logger.warning(f"Auto-banned recon IP {ip} for 6h after {len(recent)} probes")
+        action = "PERMANENTLY BANNED"
+        logger.warning(f"PERMANENTLY BANNED repeat recon IP {ip} after post-48h offense")
+    elif len(recent) >= AUTO_BAN_THRESHOLD and not is_ip_banned(ip):
+        ban_record = {
+            "ip": ip,
+            "ban_count": 1,
+            "permanent": False,
+            "expires_at": now_ts + AUTO_BAN_DURATION_SECONDS,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        _persist_ban(ip, ban_record)
+        auto_banned = True
+        action = "AUTO-BANNED (48h)"
+        logger.warning(f"Auto-banned recon IP {ip} for 48h after {len(recent)} probes")
     elif is_ip_banned(ip):
-        action = "BANNED IP REJECTED (403)"
+        action = "PERMANENTLY BANNED (403)" if (existing_ban and existing_ban.get("permanent")) else "BANNED IP REJECTED (403)"
     else:
         action = "BLOCKED (403)"
 
@@ -273,9 +364,86 @@ def get_recon_events_for_date(target_date: str) -> list[dict]:
     return [e for e in events if e.get("date") == target_date]
 
 
-def get_active_bans() -> dict[str, float]:
+def get_active_bans() -> dict[str, dict]:
     now_ts = time.time()
-    return {ip: exp for ip, exp in _banned_ips.items() if exp > now_ts}
+    return {
+        ip: rec
+        for ip, rec in _banned_ips.items()
+        if rec.get("permanent") or (rec.get("expires_at") and rec["expires_at"] > now_ts)
+    }
+
+
+def _send_breach_email_sync(event: dict) -> None:
+    if not (SMTP_USER and SMTP_PASS and CONTACT_RECIPIENT_EMAIL):
+        return
+    try:
+        subject = (
+            f"[URGENT SECURITY ALERT] {event.get('vector')} — "
+            f"{event.get('action')} from {event.get('ip')} ({event.get('country')})"
+        )
+        plain = (
+            f"CodexRelic Security Alert\n"
+            f"Time: {event.get('date')} {event.get('time')}\n"
+            f"IP: {event.get('ip')} ({event.get('city')}, {event.get('country')} | ISP: {event.get('isp')})\n"
+            f"Vector: {event.get('vector')}\n"
+            f"Target: {event.get('target_surface')}\n"
+            f"Request: {event.get('method')} {event.get('path')}\n"
+            f"Status/Action: {event.get('action')}\n"
+            f"User-Agent: {event.get('user_agent')}\n"
+        )
+        html_body = f"""
+        <html><body style="font-family:Inter,Arial,sans-serif;background:#fef2f2;padding:20px;">
+          <div style="max-width:640px;margin:0 auto;background:#ffffff;border:2px solid #ef4444;border-radius:10px;padding:20px;">
+            <h2 style="margin:0 0 8px;color:#b91c1c;">CodexRelic Security Alert — {html.escape(event.get('action', ''))}</h2>
+            <p style="margin:0 0 16px;color:#475569;font-size:14px;">An event indicating potential breach, sensitive access, or server error occurred.</p>
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+              <tr><td style="padding:6px;font-weight:700;">Time</td><td style="padding:6px;">{html.escape(event.get('date', ''))} {html.escape(event.get('time', ''))}</td></tr>
+              <tr><td style="padding:6px;font-weight:700;">IP &amp; Origin</td><td style="padding:6px;">{html.escape(event.get('ip', ''))} — {html.escape(event.get('city', ''))}, {html.escape(event.get('country', ''))} ({html.escape(event.get('isp', ''))})</td></tr>
+              <tr><td style="padding:6px;font-weight:700;">Attack Vector</td><td style="padding:6px;">{html.escape(event.get('vector', ''))}</td></tr>
+              <tr><td style="padding:6px;font-weight:700;">Target Surface</td><td style="padding:6px;">{html.escape(event.get('target_surface', ''))}</td></tr>
+              <tr><td style="padding:6px;font-weight:700;">Request</td><td style="padding:6px;"><code>{html.escape(event.get('method', ''))} {html.escape(event.get('path', ''))}</code></td></tr>
+              <tr><td style="padding:6px;font-weight:700;">User-Agent</td><td style="padding:6px;">{html.escape(event.get('user_agent', ''))}</td></tr>
+            </table>
+          </div>
+        </body></html>
+        """
+        msg = MIMEMultipart("alternative")
+        msg["From"] = f"CodexRelic Security <{SMTP_USER}>"
+        msg["To"] = CONTACT_RECIPIENT_EMAIL
+        msg["Subject"] = subject
+        msg.attach(MIMEText(plain, "plain"))
+        msg.attach(MIMEText(html_body, "html"))
+
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as server:
+            server.starttls()
+            server.login(SMTP_USER, SMTP_PASS)
+            server.send_message(msg)
+        logger.warning(f"Dispatched urgent security alert email to {CONTACT_RECIPIENT_EMAIL}")
+    except Exception as e:
+        logger.error(f"Failed to send breach alert email: {e}")
+
+
+def trigger_breach_alert(
+    request: Request,
+    vector: str,
+    target_surface: str,
+    status_code: int,
+    label: str = "BREACH / SUCCESS ALERT",
+) -> dict:
+    """Record a CRITICAL breach/success event and dispatch an immediate SMTP alert."""
+    event = record_recon_attempt(
+        request,
+        vector,
+        target_surface=target_surface,
+        severity="CRITICAL",
+        custom_action=f"{label} (HTTP {status_code})",
+    )
+    try:
+        loop = asyncio.get_running_loop()
+        loop.run_in_executor(None, _send_breach_email_sync, event)
+    except RuntimeError:
+        pass
+    return event
 
 
 def backfill_threats_from_visitor_logs() -> int:

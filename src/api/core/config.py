@@ -33,6 +33,7 @@ CONTACT_RECIPIENT_EMAIL = os.getenv("CONTACT_RECIPIENT_EMAIL", "aazam.mohammad19
 # Daily Visitor Digest Configuration (defaults to 23:55 IST / UTC+5:30)
 VISITOR_LOGS_FILE = os.path.join(BASE_DIR, "data", "visitor_logs.json")
 THREAT_EVENTS_FILE = os.path.join(BASE_DIR, "data", "threat_events.json")
+BANNED_IPS_FILE = os.path.join(BASE_DIR, "data", "banned_ips.json")
 VISITOR_DIGEST_HOUR = int(os.getenv("VISITOR_DIGEST_HOUR", 23))
 VISITOR_DIGEST_MINUTE = int(os.getenv("VISITOR_DIGEST_MINUTE", 55))
 VISITOR_DIGEST_TZ_OFFSET_HOURS = float(os.getenv("VISITOR_DIGEST_TZ_OFFSET_HOURS", 5.5))
