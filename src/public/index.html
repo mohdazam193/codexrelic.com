@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-ui="v2">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#07151e">
+  <meta name="theme-color" content="#030303">
   <link rel="icon" type="image/png" href="assets/images/logo-dark.png">
   <title>Mohd Azam · SRE &amp; Platform Engineer</title>
   <meta name="description" content="Mohd Azam — Site Reliability Engineer &amp; Platform Engineer with 6+ years building production-grade infrastructure for enterprise SaaS. Specializing in Kubernetes, observability, and DevSecOps.">
   <meta name="keywords" content="SRE, Site Reliability Engineer, Platform Engineer, DevOps, Kubernetes, Terraform, Observability, Mohd Azam, codexrelic">
   <meta name="author" content="Mohd Azam">
   <link rel="canonical" href="https://codexrelic.com/">
-  
+
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://codexrelic.com/">
@@ -25,16 +25,14 @@
   <meta name="twitter:description" content="Site Reliability Engineer with 6+ years in multi-tenant SaaS. Building production-grade platforms on Kubernetes, Terraform, and cloud-native observability stacks.">
   <meta name="twitter:image" content="https://codexrelic.com/assets/images/logo-dark.png">
 
-          <script>
+  <script>
     (function(){
-      var t=localStorage.getItem('cr-theme')||
-        (window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
-      document.documentElement.setAttribute('data-theme',t);
+      var t = localStorage.getItem('cr-theme-v7') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
     })();
   </script>
 
-  <link rel="stylesheet" href="assets/css/style.css?v=codexrelic.com v1.0.0">
-
+  <link rel="stylesheet" href="assets/css/ops-v2.css?v=9.0.0">
 
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
@@ -63,474 +61,425 @@
   </script>
 </head>
 
-<body>
-<div class="layout">
+<body class="ov-body">
+<div class="ov-shell">
 
-  <!-- ═══ SIDEBAR ════════════════════════════════════ -->
-  <aside class="sidebar" aria-label="Main navigation">
-    <a class="sidebar-brand" href="index.html">
-      <img src="assets/images/logo-dark.png" style="height:24px;object-fit:contain" alt="Logo">
+  <!-- ═══ MOBILE HEADER ═══════════════════════════════ -->
+  <header class="ov-mobile-bar">
+    <a href="index.html" style="display:flex;align-items:center;text-decoration:none;">
+      <img src="assets/images/logo-dark.png" alt="codeXrelic logo" class="brand-logo" style="height:32px;width:auto;object-fit:contain;">
+    </a>
+    <button type="button" class="ov-mini-btn" id="ops-drawer-toggle" aria-label="Toggle navigation" aria-expanded="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </header>
+  <div class="ov-backdrop" id="ops-drawer-backdrop"></div>
+
+  <!-- ═══ LEFT LIBRARY SIDEBAR ════════════════════════ -->
+  <aside class="ov-sidebar" aria-label="Main navigation">
+    <a class="ov-brand" href="index.html">
+      <img src="assets/images/logo-dark.png" alt="codeXrelic — Preserving the Digital Manuscript" class="brand-logo">
     </a>
 
-    <nav class="nav" role="navigation">
-      <span class="nav-group-label">Navigation</span>
-      <a href="index.html" class="nav-link active" aria-current="page">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        Home
+    <nav class="ov-nav" role="navigation">
+      <span class="ov-nav-label">Library</span>
+      <a href="index.html" class="ov-nav-link active" aria-current="page">
+        <span>All Modules</span><span class="ov-nav-code">09</span>
       </a>
-      <div class="nav-sep"></div>
-      <span class="nav-group-label">Identity</span>
-      <a href="about.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        About
-      </a>
-      <a href="resume.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        Resume
-      </a>
-      <div class="nav-sep"></div>
-      <span class="nav-group-label">Engineering</span>
-      <a href="projects.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        Projects
-      </a>
-      <a href="blog.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-        Blog
-      </a>
-      <a href="daily-learnings.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
-        Daily Learnings
-      </a>
-      <a href="tech-news.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16l-3-3z"/><path d="M12 8h6"/><path d="M12 12h6"/><path d="M12 16h6"/></svg>
-        Tech News
-      </a>
-      <a href="cve.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        High Priority CVE
-      </a>
-      <a href="attack-matrix.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
-        Attack Matrix
-      </a>
-      <div class="nav-sep"></div>
-      <span class="nav-group-label">Tools</span>
-      <a href="tools.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        Tools
-      </a>
-      <div class="nav-sep"></div>
-      <span class="nav-group-label">Leisure</span>
-      <a href="movies.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
-        Movies
-      </a>
-      <div class="nav-sep"></div>
-      <span class="nav-group-label">Community</span>
-      <a href="community.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        Community
-      </a>
-      <a href="contact.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-        Contact
-      </a>
+
+      <span class="ov-nav-label">Identity</span>
+      <a href="about.html" class="ov-nav-link"><span>About</span><span class="ov-nav-code">[I]</span></a>
+      <a href="resume.html" class="ov-nav-link"><span>Resume</span><span class="ov-nav-code">[I]</span></a>
+
+      <span class="ov-nav-label">Platform &amp; Eng</span>
+      <a href="projects.html" class="ov-nav-link"><span>Projects</span><span class="ov-nav-code">[P]</span></a>
+      <a href="blog.html" class="ov-nav-link"><span>Blog</span><span class="ov-nav-code">[E]</span></a>
+      <a href="daily-learnings.html" class="ov-nav-link"><span>Daily Learnings</span><span class="ov-nav-code">[E]</span></a>
+      <a href="tech-news.html" class="ov-nav-link"><span>Tech News</span><span class="ov-nav-code">[E]</span></a>
+
+      <span class="ov-nav-label">Security</span>
+      <a href="cve.html" class="ov-nav-link"><span>High Priority CVE</span><span class="ov-nav-code">[S]</span></a>
+      <a href="attack-matrix.html" class="ov-nav-link"><span>Attack Matrix</span><span class="ov-nav-code">[S]</span></a>
+
+      <span class="ov-nav-label">Utilities</span>
+      <a href="tools.html" class="ov-nav-link"><span>Tools</span><span class="ov-nav-code">[T]</span></a>
+      <a href="movies.html" class="ov-nav-link"><span>Movies</span><span class="ov-nav-code">[M]</span></a>
+      <a href="community.html" class="ov-nav-link"><span>Community</span><span class="ov-nav-code">[C]</span></a>
+      <a href="contact.html" class="ov-nav-link"><span>Contact</span><span class="ov-nav-code">@</span></a>
     </nav>
 
-    <div class="sidebar-footer">
-      <div class="sidebar-status">
-        <span class="status-dot" aria-hidden="true"></span>
-        Available · Hyderabad, IN
+    <div class="ov-sidebar-foot">
+      <div class="ov-live-pill">
+        <span class="ov-dot" aria-hidden="true"></span>
+        <span>Available · HYD, IN</span>
       </div>
-      <div class="sidebar-socials">
-        <a class="social-btn" href="https://linkedin.com/in/mohdazam193" target="_blank" rel="noopener" title="LinkedIn">in</a>
-        <a class="social-btn" href="https://github.com/mohdazam193" target="_blank" rel="noopener" title="GitHub">gh</a>
-        <a class="social-btn" href="contact.html" title="Contact">@</a>
+      <div class="ov-foot-row">
+        <a class="ov-mini-btn" href="https://linkedin.com/in/mohdazam193" target="_blank" rel="noopener" title="LinkedIn">in</a>
+        <a class="ov-mini-btn" href="https://github.com/mohdazam193" target="_blank" rel="noopener" title="GitHub">gh</a>
+        <a class="ov-mini-btn" href="contact.html" title="Contact">@</a>
+        <button class="ov-theme-btn" id="theme-toggle" aria-label="Toggle colour theme">
+          <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/></svg>
+          <span class="toggle-label">Light</span>
+        </button>
       </div>
-      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle colour theme">
-        <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        <span class="toggle-label">Light mode</span>
-      </button>
     </div>
   </aside>
 
-  <!-- ═══ MAIN ════════════════════════════════════════ -->
-  <main class="main" id="main-content">
-    <div class="dashboard-layout">
-      <div class="content-wrap">
+  <!-- ═══ MAIN INSPECTOR CANVAS ═══════════════════════ -->
+  <main class="ov-main" id="main-content">
 
-        <!-- Premium Bento Dashboard -->
-      <section class="bento-grid reveal" aria-label="Command Center Dashboard">
-        
-        <!-- Panel 1: Identity (2x2) -->
-        <div class="bento-panel bento-identity">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">SYSTEM.IDENTITY</span>
-              <span class="bento-status status-green">ONLINE</span>
-            </div>
-            <h1 class="bento-title">Mohd Azam</h1>
-            <h2 class="bento-subtitle">Platform Engineer &amp; SRE</h2>
-            <p class="bento-desc">
-              Maintaining high-availability production architectures for enterprise SaaS. Specialist in observability platform engineering, toil elimination, and DevSecOps integrations.
-            </p>
-            <div class="bento-actions">
-              <a href="resume.html" class="btn btn-primary">View Resume</a>
-              <a href="contact.html" class="btn btn-outline">Initialize Contact</a>
-            </div>
-          </div>
+    <!-- Sticky Inspector Top Bar -->
+    <div class="ov-inspector-bar">
+      <div class="ov-search-wrap">
+        <svg class="ov-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" id="ov-search-input" class="ov-search" placeholder="Search modules, CVEs, tools..." aria-label="Filter library modules">
+      </div>
+      <div class="ov-bar-right">
+        <span class="ov-bar-stat"><span class="ov-dot"></span>SLO 99.998% · 4/4 TLS</span>
+        <a href="resume.html" class="ov-cta-yellow">View Resume &rarr;</a>
+      </div>
+    </div>
+
+    <div class="ov-content">
+
+      <!-- Overrrides Dot-Grid Hero Banner -->
+      <section class="ov-hero" aria-label="Hero">
+        <div class="ov-hero-top">
+          <span class="ov-hero-badge"><span class="ov-dot"></span>PRESERVING THE DIGITAL MANUSCRIPT · MOHD AZAM</span>
+          <span class="ov-count-note">6+ yrs · multi-tenant SaaS</span>
         </div>
 
-        <!-- Panel 2: Projects (2x1) -->
-        <a href="projects.html" class="bento-panel bento-projects">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">ACTIVE.DEPLOYMENTS</span>
-              <span class="bento-status status-amber">SYNCING</span>
+        <h1 class="ov-hero-title">
+          Production <span class="ov-hl">systems</span> &amp; security library.
+        </h1>
+
+        <p class="ov-hero-sub">
+          Everything I build, monitor, and write about — Kubernetes platforms, automated TLS lifecycle, live CVE intelligence, real-time threat defense, and browser-based DevOps tools.
+        </p>
+
+        <div class="ov-hero-bottom">
+          <div class="ov-filters" role="tablist" aria-label="Filter modules">
+            <button type="button" class="ov-filter active" data-ov-filter="all">All</button>
+            <button type="button" class="ov-filter" data-ov-filter="platform">Platform [P]</button>
+            <button type="button" class="ov-filter" data-ov-filter="security">Security [S]</button>
+            <button type="button" class="ov-filter" data-ov-filter="engineering">Engineering [E]</button>
+            <button type="button" class="ov-filter" data-ov-filter="tools">Tools [T]</button>
+            <button type="button" class="ov-filter" data-ov-filter="identity">Identity [I]</button>
+          </div>
+          <span class="ov-count-note" id="ov-visible-count">Showing 9 modules</span>
+        </div>
+      </section>
+
+      <!-- Overrrides 3-Column Library Grid with Live Preview Windows -->
+      <section class="ov-grid" id="ov-library-grid" aria-label="Library Modules">
+
+        <!-- 1. Platform -->
+        <a href="projects.html" class="ov-card" data-ov-cat="platform" data-ov-text="codexrelic architecture k3s kubernetes terraform azure devops platform">
+          <div class="ov-preview">
+            <div class="ov-preview-top">
+              <span class="ov-type ov-type-yellow">P</span>
+              <span class="ov-preview-status">oci · k3s</span>
             </div>
-            <h3 class="bento-card-title">CodexRelic Architecture v2</h3>
-            <p class="bento-card-desc">
-              Migrating core services to a Kubernetes cluster provisioned via Terraform.
-            </p>
-            <div class="bento-tags">
-              <span class="bento-tag">Kubernetes</span>
+            <div class="ov-preview-center">
+              ingress &rarr; k3s &rarr; fastapi &rarr; o2
+              <div class="ov-preview-bar"><div class="ov-preview-fill" style="width:92%;"></div></div>
             </div>
+          </div>
+          <div class="ov-card-body">
+            <h3 class="ov-card-title">CodexRelic Architecture v2</h3>
+            <p class="ov-card-desc">Multi-env K3s cluster via Terraform, Azure DevOps CI/CD, and Snyk gates.</p>
+            <div class="ov-card-foot"><span>Platform · Infrastructure</span><span class="ov-card-arrow">&rarr;</span></div>
           </div>
         </a>
 
-        <!-- Panel 3: Blog (1x1) -->
-        <a href="blog.html" class="bento-panel bento-blog">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">KNOWLEDGE.BASE</span>
+        <!-- 2. SSL Lifecycle -->
+        <a href="projects.html#ssl-automation" class="ov-card" id="ssl-tracker" data-ov-cat="platform" data-ov-text="ssl tls cert-manager acme lets encrypt rotation kubernetes">
+          <div class="ov-preview">
+            <div class="ov-preview-top">
+              <span class="ov-type ov-type-green">P</span>
+              <span class="ov-preview-status" id="ssl-last-check">daily @ 00:00 utc</span>
             </div>
-            <h3 class="bento-card-title">Distributed Systems</h3>
-            <p class="bento-card-desc">Latest notes on highly available architecture design.</p>
+            <div class="ov-preview-center">
+              <span style="color:var(--ov-green);">4/4 READY</span> · <span id="ssl-next-renew-text">calculating...</span>
+              <div class="ov-preview-bar"><div class="ov-preview-fill" id="ssl-progress-fill" style="width:72%;background:var(--ov-green);"></div></div>
+            </div>
+          </div>
+          <div class="ov-card-body">
+            <h3 class="ov-card-title">Automated TLS Lifecycle</h3>
+            <p class="ov-card-desc">Zero-cost Let's Encrypt E6 rotation via cert-manager &amp; daily audit checks.</p>
+            <div class="ov-card-foot"><span>TLS 1.3 · HTTP-01</span><span class="ov-card-arrow">&rarr;</span></div>
           </div>
         </a>
 
-        <!-- Panel 4: Cinema (1x1) -->
-        <a href="movies.html" class="bento-panel bento-cinema">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">DB.CINEMA</span>
+        <!-- 3. High Priority CVE -->
+        <a href="cve.html" class="ov-card" data-ov-cat="security" data-ov-text="cve kev vulnerability security critical rapid7 cisa intel">
+          <div class="ov-preview">
+            <div class="ov-preview-top">
+              <span class="ov-type ov-type-red">S</span>
+              <span class="ov-preview-status">cisa kev · live</span>
             </div>
-            <h3 class="bento-card-title">Sci-Fi &amp; Philosophy</h3>
-            <p class="bento-card-desc">Curated catalog of favorite cinematic experiences.</p>
+            <div class="ov-preview-center">
+              tracked: <strong id="kpi-cve-count" style="color:var(--ov-red);">live</strong> advisories
+              <div class="ov-preview-bar"><div class="ov-preview-fill" style="width:64%;background:var(--ov-red);"></div></div>
+            </div>
+          </div>
+          <div class="ov-card-body">
+            <h3 class="ov-card-title">High Priority CVE</h3>
+            <p class="ov-card-desc">Actively exploited vulnerabilities &amp; critical advisories synced live.</p>
+            <div class="ov-card-foot"><span>Security · Intel Feed</span><span class="ov-card-arrow">&rarr;</span></div>
           </div>
         </a>
 
-        <!-- Panel 5: Automated Zero-Cost SSL Lifecycle Tracker (4x1) -->
-        <div class="bento-panel bento-ssl" id="ssl-tracker">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">K8S.CERT_MANAGER &bull; ZERO-COST SSL LIFECYCLE</span>
-              <span class="bento-status status-green" id="ssl-status-badge">AUTO-RENEW ACTIVE</span>
+        <!-- 4. Attack Matrix -->
+        <a href="attack-matrix.html" class="ov-card" data-ov-cat="security" data-ov-text="attack matrix soc threat shield auto ban recon bot security">
+          <div class="ov-preview">
+            <div class="ov-preview-top">
+              <span class="ov-type ov-type-yellow">S</span>
+              <span class="ov-preview-status">auto-ban armed</span>
             </div>
-            
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:var(--sp-2);">
-              <div>
-                <h3 class="bento-card-title" style="margin-bottom:2px; font-size:1.15rem;">Automated Kubernetes TLS Rotation</h3>
-                <p class="bento-card-desc" style="margin-bottom:0; font-size:0.8rem;">
-                  Let's Encrypt ACME automated issuance via in-cluster <code>cert-manager</code> &amp; daily CI/CD health verification.
-                </p>
-              </div>
-              <a href="projects.html#ssl-automation" class="btn btn-outline btn-sm" style="font-size:0.75rem; padding:4px 10px;">
-                View SRE Spec &rarr;
-              </a>
-            </div>
-
-            <!-- 4-Metric Telemetry Cards -->
-            <div class="ssl-tracker-grid">
-              <div class="ssl-tracker-item">
-                <span class="ssl-item-label">Last Audit Run</span>
-                <span class="ssl-item-val" id="ssl-last-check">Daily @ 00:00 UTC</span>
-                <span class="ssl-item-sub">Azure DevOps Pipeline</span>
-              </div>
-
-              <div class="ssl-tracker-item">
-                <span class="ssl-item-label">Certificate Health</span>
-                <span class="ssl-item-val" style="color:var(--c-green);">&bull; 4/4 Namespaces OK</span>
-                <span class="ssl-item-sub">prod &bull; stage &bull; uat &bull; observe</span>
-              </div>
-
-              <div class="ssl-tracker-item">
-                <span class="ssl-item-label">Auto-Renew Window</span>
-                <span class="ssl-item-val" id="ssl-renew-trigger">&le; 30 Days Remaining</span>
-                <span class="ssl-item-sub">Short 90-Day ACME Cycle</span>
-              </div>
-
-              <div class="ssl-tracker-item">
-                <span class="ssl-item-label">Issuer &amp; Cipher</span>
-                <span class="ssl-item-val">Let's Encrypt E6</span>
-                <span class="ssl-item-sub">TLS 1.3 &bull; RSA 2048 &bull; HTTP-01</span>
-              </div>
-            </div>
-
-            <!-- Progress countdown bar -->
-            <div class="ssl-progress-wrap">
-              <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.7rem; color:var(--c-text-muted); flex-wrap:wrap; gap:4px;">
-                <span>Current Status: <strong style="color:var(--c-green);">100% Valid &amp; Ready</strong></span>
-                <span id="ssl-next-renew-text">Next Auto-Rotation Window: in ~38 Days</span>
-              </div>
-              <div class="ssl-progress-bar">
-                <div class="ssl-progress-fill" id="ssl-progress-fill" style="width: 72%;"></div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- Panel 6: High Priority CVE (4x1) -->
-        <div class="bento-panel bento-cve" id="home-cve-panel">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">SECURITY.HIGH_PRIORITY_CVE &bull; LIVE INTEL</span>
-              <span class="bento-status status-red" id="home-cve-badge">LIVE INTEL</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:var(--sp-2); margin-bottom:var(--sp-2);">
-              <div>
-                <h3 class="bento-card-title" style="margin-bottom:2px; font-size:1.15rem;">High Priority CVE</h3>
-                <p class="bento-card-desc" style="margin-bottom:0; font-size:0.8rem;">
-                  Actively exploited vulnerabilities (CISA KEV) &amp; Critical advisories tracked in real time.
-                </p>
-              </div>
-              <a href="cve.html" class="btn btn-outline btn-sm" style="font-size:0.75rem; padding:4px 10px;">
-                View High Priority CVE &rarr;
-              </a>
-            </div>
-            <div class="cve-home-list" id="home-cve-list">
-              <div class="cve-home-row">
-                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--c-text-muted);">Syncing priority CVE feed...</span>
-              </div>
+            <div class="ov-preview-center">
+              3 attempts &rarr; 48h ban &rarr; perm
+              <div class="ov-preview-bar"><div class="ov-preview-fill" style="width:100%;"></div></div>
             </div>
           </div>
-        </div>
+          <div class="ov-card-body">
+            <h3 class="ov-card-title">Real-Time Attack Matrix</h3>
+            <p class="ov-card-desc">Inbound attack vectors, target routes, geo origin &amp; ban enforcement.</p>
+            <div class="ov-card-foot"><span>Live SOC · Defense</span><span class="ov-card-arrow">&rarr;</span></div>
+          </div>
+        </a>
 
-        <!-- Panel 7: Terminal (4x1) -->
-        <div class="bento-panel bento-terminal">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">SYSTEM.OBSERVABILITY</span>
-              <span class="bento-status status-green">HEALTHY</span>
+        <!-- 5. Blog -->
+        <a href="blog.html" class="ov-card" data-ov-cat="engineering" data-ov-text="blog iis vulnerability patch guide distributed systems engineering">
+          <div class="ov-preview">
+            <div class="ov-preview-top">
+              <span class="ov-type ov-type-violet">E</span>
+              <span class="ov-preview-status">dispatches</span>
             </div>
-            <div class="terminal-output">
-              <div class="term-line"><span class="term-time">[00:00:02]</span> <span class="term-info">AUDIT</span> cert-manager: Daily SSL scan completed. 4/4 namespaces READY=True.</div>
-              <div class="term-line"><span class="term-time">[14:02:45]</span> <span class="term-info">INFO</span> core-router: Traffic successfully routed to Ingress Gateway.</div>
-              <div class="term-line"><span class="term-time">[14:02:46]</span> <span class="term-info">INFO</span> telemetry-agent: SLO tracking active. Current uptime: 99.998%.</div>
-              <div class="term-line"><span class="term-time">[14:03:01]</span> <span class="term-info">INFO</span> tls-engine: Auto-rotation trigger armed for short-expiry threshold.<span class="term-cursor"></span></div>
+            <div class="ov-preview-center">
+              $ cat iis-cve-patch-guide.md
             </div>
           </div>
-        </div>
+          <div class="ov-card-body">
+            <h3 class="ov-card-title">Engineering Blog</h3>
+            <p class="ov-card-desc">Guides on IIS patching, distributed reliability &amp; platform design.</p>
+            <div class="ov-card-foot"><span>Engineering · Articles</span><span class="ov-card-arrow">&rarr;</span></div>
+          </div>
+        </a>
+
+        <!-- 6. Daily Learnings -->
+        <a href="daily-learnings.html" class="ov-card" data-ov-cat="engineering" data-ov-text="daily learnings azure ad sso spa entra notes">
+          <div class="ov-preview">
+            <div class="ov-preview-top">
+              <span class="ov-type ov-type-violet">E</span>
+              <span class="ov-preview-status">daily log</span>
+            </div>
+            <div class="ov-preview-center">
+              &gt; sso_config(azure_ad, spa)
+            </div>
+          </div>
+          <div class="ov-card-body">
+            <h3 class="ov-card-title">Daily Learnings</h3>
+            <p class="ov-card-desc">Concise daily takeaways from real cloud, SSO, and security engineering.</p>
+            <div class="ov-card-foot"><span>Engineering · Journal</span><span class="ov-card-arrow">&rarr;</span></div>
+          </div>
+        </a>
+
+        <!-- 7. Tech News -->
+        <a href="tech-news.html" class="ov-card" data-ov-cat="engineering" data-ov-text="tech news feed updates cloud security">
+          <div class="ov-preview">
+            <div class="ov-preview-top">
+              <span class="ov-type ov-type-violet">E</span>
+              <span class="ov-preview-status">curated feed</span>
+            </div>
+            <div class="ov-preview-center">
+              // latest cloud &amp; sec signals
+            </div>
+          </div>
+          <div class="ov-card-body">
+            <h3 class="ov-card-title">Tech News</h3>
+            <p class="ov-card-desc">Curated updates across infrastructure, Kubernetes, and cybersecurity.</p>
+            <div class="ov-card-foot"><span>Engineering · News</span><span class="ov-card-arrow">&rarr;</span></div>
+          </div>
+        </a>
+
+        <!-- 8. Tools -->
+        <a href="tools.html" class="ov-card" data-ov-cat="tools" data-ov-text="tools certificate csr tls decoder crypto devops utilities">
+          <div class="ov-preview">
+            <div class="ov-preview-top">
+              <span class="ov-type ov-type-green">T</span>
+              <span class="ov-preview-status">client-side</span>
+            </div>
+            <div class="ov-preview-center">
+              $ openssl x509 -decode -noout
+            </div>
+          </div>
+          <div class="ov-card-body">
+            <h3 class="ov-card-title">Certificate &amp; Dev Tools</h3>
+            <p class="ov-card-desc">Browser-based TLS, CSR, certificate decoding &amp; DevOps helpers.</p>
+            <div class="ov-card-foot"><span>Utilities · Local</span><span class="ov-card-arrow">&rarr;</span></div>
+          </div>
+        </a>
+
+        <!-- 9. About & Resume -->
+        <a href="about.html" class="ov-card" data-ov-cat="identity" data-ov-text="about mohd azam resume sre contact hyderabad">
+          <div class="ov-preview">
+            <div class="ov-preview-top">
+              <span class="ov-type">I</span>
+              <span class="ov-preview-status">hyd · in</span>
+            </div>
+            <div class="ov-preview-center">
+              name: "Mohd Azam" · exp: "6+y"
+            </div>
+          </div>
+          <div class="ov-card-body">
+            <h3 class="ov-card-title">About Mohd Azam</h3>
+            <p class="ov-card-desc">Background, SRE philosophy, experience timeline &amp; contact channels.</p>
+            <div class="ov-card-foot"><span>Identity · Profile</span><span class="ov-card-arrow">&rarr;</span></div>
+          </div>
+        </a>
 
       </section>
-      </div>
 
-    <!-- ═══ RIGHT SIDEBAR (BIFURCATION) ══════════════════ -->
-    <aside class="right-sidebar">
-      <!-- ═══ LIVE VM STATS WIDGET ════════════════════════ -->
-      <div id="vm-stats-widget" class="vm-stats-widget" aria-label="Live VM Statistics">
-        <div class="vm-widget-header">
-          <span class="vm-widget-title">htop - Live VM</span>
-      <div class="htop-history-tabs" style="display:flex;gap:4px;margin-right:auto;margin-left:12px;">
-        <button class="htop-tab active">Live</button>
-      </div>
-          <span class="bento-status status-green" id="vm-connection-status">WS CON</span>
+      <!-- Live CVE Inspector Table -->
+      <section class="ov-section-box" aria-label="Live CVE Wire">
+        <div class="ov-section-head">
+          <h2>[S] Priority CVE Wire</h2>
+          <a href="cve.html">Open full list &rarr;</a>
         </div>
-        <div class="vm-widget-body">
-          <div id="vm-cpu-container" class="vm-stat-section">
-            <!-- CPU bars will be injected here -->
+        <div id="home-cve-list">
+          <div class="ov-row">
+            <span class="ov-row-date">Syncing live CVE feed...</span>
           </div>
-          <div class="vm-stat-section">
-            <div class="vm-stat-row">
-              <span class="vm-stat-label">Mem[</span>
-              <div class="vm-bar-track">
-                <div id="vm-mem-bar" class="vm-bar-fill" style="width:0%; background:var(--c-accent)"></div>
-              </div>
-              <span id="vm-mem-text" class="vm-stat-value">0G/0G]</span>
-            </div>
-            <div class="vm-stat-row">
-              <span class="vm-stat-label">Swp[</span>
-              <div class="vm-bar-track">
-                <div id="vm-swp-bar" class="vm-bar-fill" style="width:0%; background:var(--c-red)"></div>
-              </div>
-              <span id="vm-swp-text" class="vm-stat-value">0K/0K]</span>
-            </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Bottom Live Node Telemetry Bar -->
+    <section class="ov-node-bar" aria-label="Live Server Telemetry">
+      <div id="vm-stats-widget" class="vm-stats-widget">
+        <div class="ov-node-inner">
+          <div class="ov-node-status">
+            <span class="ov-dot" id="ed-status-dot" aria-hidden="true"></span>
+            <span id="vm-connection-status">LIVE NODE</span>
           </div>
-          <div class="vm-stat-text-group">
-            <div class="vm-stat-text-row">
-              <span class="vm-text-label">Tasks:</span>
-              <span id="vm-tasks-text" class="vm-text-val">0, 0 running</span>
-            </div>
-            <div class="vm-stat-text-row">
-              <span class="vm-text-label">Load average:</span>
-              <span id="vm-load-text" class="vm-text-val">0.00 0.00 0.00</span>
-            </div>
-            <div class="vm-stat-text-row">
-              <span class="vm-text-label">Uptime:</span>
-              <span id="vm-uptime-text" class="vm-text-val">0 days, 00:00:00</span>
-            </div>
+          <div class="ov-node-metrics">
+            <span id="vm-cpu-container">CPU: <strong>—</strong></span>
+            <span>Mem: <strong id="vm-mem-text">0G/0G</strong></span>
+            <span>Swp: <strong id="vm-swp-text">0K/0K</strong></span>
+            <span>Tasks: <strong id="vm-tasks-text">0</strong></span>
+            <span>Load: <strong id="vm-load-text">0.00 0.00 0.00</strong></span>
+            <span>Uptime: <strong id="vm-uptime-text">0d 00:00:00</strong></span>
+            <span style="display:none"><span id="vm-mem-bar"></span><span id="vm-swp-bar"></span></span>
           </div>
         </div>
       </div>
-    </aside>
-  </div>
+    </section>
 
-  <!-- Footer (Full Width) -->
-  <footer class="page-footer">
-    <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
-      <span class="latex-badge">
-        <img src="assets/images/logo-dark.png" style="display:inline;margin-right:4px;vertical-align:middle" alt="Sigil">
-        codexrelic.com v1.0.0 &copy; 2026 All Rights Reserved
-      </span>
-      <span style="color:var(--c-text-muted);font-size:0.75rem">Powered by static Nginx &amp; K8s</span>
-    </div>
-    <div class="footer-links">
-      <a href="resume.html">Resume</a>
-      <a href="blog.html">Blog</a>
-      <a href="movies.html">Movies</a>
-      <a href="admin/login.html" style="color:var(--c-accent)">Admin</a>
-    </div>
-  </footer>
+    <!-- Footer -->
+    <footer class="ov-footer">
+      <span>&copy; 2026 Mohd Azam · codexrelic.com</span>
+      <div class="ov-footer-links">
+        <a href="resume.html">Resume</a>
+        <a href="movies.html">Movies</a>
+        <a href="community.html">Community</a>
+        <a href="contact.html">Contact</a>
+        <a href="admin/login.html" style="color:var(--ov-yellow);">Admin</a>
+      </div>
+    </footer>
 
   </main>
 
-
-
-  <!-- ═══ MOBILE NAV ══════════════════════════════════ -->
-  <nav class="mobile-nav" aria-label="Mobile navigation">
-    <div class="mobile-nav-items">
-      <a href="index.html" class="mobile-nav-item active" aria-current="page">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        Home
-      </a>
-      <a href="about.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        About
-      </a>
-      <a href="resume.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        Resume
-      </a>
-      <a href="projects.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        Projects
-      </a>
-      <a href="blog.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-        Blog
-      </a>
-      <a href="daily-learnings.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
-        Daily
-      </a>
-      <a href="tech-news.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16l-3-3z"/><path d="M12 8h6"/><path d="M12 12h6"/><path d="M12 16h6"/></svg>
-        News
-      </a>
-      <a href="cve.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        CVE
-      </a>
-      <a href="attack-matrix.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
-        Matrix
-      </a>
-      <a href="tools.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        Tools
-      </a>
-      <a href="movies.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
-        Movies
-      </a>
-      <a href="community.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        Community
-      </a>
-      <a href="contact.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-        Contact
-      </a>
-    </div>
-  </nav>
-
 </div>
-<script src="assets/js/main.js?v=codexrelic.com v1.0.0"></script>
+<script src="assets/js/main.js?v=9.0.0"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    // Dynamic SSL audit time calculation
+    // Interactive library filter & live search (Overrrides pattern)
+    const filters = document.querySelectorAll('.ov-filter');
+    const searchInput = document.getElementById('ov-search-input');
+    const cards = Array.from(document.querySelectorAll('.ov-card'));
+    const countEl = document.getElementById('ov-visible-count');
+    let activeCat = 'all';
+
+    function applyFilter() {
+      const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      let shown = 0;
+      cards.forEach(card => {
+        const cat = card.dataset.ovCat || '';
+        const text = (card.dataset.ovText || card.textContent || '').toLowerCase();
+        const okCat = activeCat === 'all' || cat === activeCat;
+        const okSearch = !q || text.includes(q);
+        const visible = okCat && okSearch;
+        card.style.display = visible ? '' : 'none';
+        if (visible) shown++;
+      });
+      if (countEl) countEl.textContent = `Showing ${shown} module${shown === 1 ? '' : 's'}`;
+    }
+
+    filters.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filters.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCat = btn.dataset.ovFilter || 'all';
+        applyFilter();
+      });
+    });
+
+    if (searchInput) searchInput.addEventListener('input', applyFilter);
+
+    // Dynamic SSL telemetry
     const lastCheckEl = document.getElementById('ssl-last-check');
     const nextRenewEl = document.getElementById('ssl-next-renew-text');
     const fillEl = document.getElementById('ssl-progress-fill');
 
     function updateSSLTelemetry() {
       const now = new Date();
-      // Most recent 00:00 UTC
       const lastMidnightUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0));
       const hoursAgo = Math.floor((now - lastMidnightUTC) / (1000 * 60 * 60));
-      
-      if (lastCheckEl) {
-        if (hoursAgo === 0) {
-          lastCheckEl.textContent = 'Today (Just now)';
-        } else {
-          lastCheckEl.textContent = `Today (${hoursAgo}h ago)`;
-        }
-      }
+      if (lastCheckEl) lastCheckEl.textContent = hoursAgo === 0 ? 'just now' : `${hoursAgo}h ago`;
 
-      // Auto-rotation window: 90 day cycle, auto-rotates at 30 days remaining (60 days elapsed)
-      // Let's calculate days remaining in current cycle
       const cycleStart = new Date('2026-08-20T00:00:00Z');
       const diffDays = Math.floor((now - cycleStart) / (1000 * 60 * 60 * 24)) % 60;
       const daysUntilRenew = Math.max(1, 60 - diffDays);
       const percentLeft = Math.round(((60 - diffDays) / 60) * 100);
-
-      if (nextRenewEl) {
-        nextRenewEl.textContent = `Next Auto-Rotation: in ~${daysUntilRenew} Days`;
-      }
-      if (fillEl) {
-        fillEl.style.width = `${Math.min(100, Math.max(15, percentLeft))}%`;
-      }
+      if (nextRenewEl) nextRenewEl.textContent = `~${daysUntilRenew}d left`;
+      if (fillEl) fillEl.style.width = `${Math.min(100, Math.max(15, percentLeft))}%`;
     }
 
     updateSSLTelemetry();
     setInterval(updateSSLTelemetry, 60000);
 
-    // Populate top 3 highest-priority CVEs in home dashboard
+    // Populate live CVE inspector rows
     const homeCveList = document.getElementById('home-cve-list');
-    const homeCveBadge = document.getElementById('home-cve-badge');
+    const kpiCveCount = document.getElementById('kpi-cve-count');
     if (homeCveList) {
       const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       fetch('/api/cves')
         .then(r => r.json())
         .then(data => {
-          const items = (data.cves || []).slice(0, 3);
-          if (homeCveBadge && data.stats && data.stats.critical_count) {
-            homeCveBadge.textContent = `${data.stats.critical_count} CRITICAL`;
-          }
+          const all = data.cves || [];
+          const items = all.slice(0, 4);
+          if (kpiCveCount) kpiCveCount.textContent = String(all.length || 'live');
           if (items.length === 0) {
-            homeCveList.innerHTML = '<div class="cve-home-row"><span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--c-text-muted);">No high-priority advisories loaded yet.</span></div>';
+            homeCveList.innerHTML = '<div class="ov-row"><span class="ov-row-date">No high-priority advisories loaded yet.</span></div>';
             return;
           }
           homeCveList.innerHTML = items.map(item => {
-            const sevCls = item.severity === 'CRITICAL' ? 'cve-badge-critical' : 'cve-badge-high';
-            const kevTag = item.actively_exploited ? '<span class="cve-badge cve-badge-kev">KEV</span>' : '';
+            const sevCls = item.severity === 'CRITICAL' ? 'ov-type-red' : 'ov-type-yellow';
             return `
-              <a href="cve.html" class="cve-home-row">
-                <div class="cve-home-row-left">
-                  <span class="cve-id-pill" style="font-size:0.72rem;padding:1px 7px;">${esc(item.id)}</span>
-                  <span class="cve-badge ${sevCls}">${esc(item.severity)}</span>
-                  ${kevTag}
-                  <span class="cve-home-title">${esc(item.title)}</span>
+              <a href="cve.html" class="ov-row">
+                <div class="ov-row-left">
+                  <span class="ov-type ${sevCls}">${esc(item.id)}</span>
+                  <span class="ov-row-title">${esc(item.title)}</span>
                 </div>
-                <span class="cve-home-date">${esc(item.date_added || '')}</span>
+                <span class="ov-row-date">${esc(item.date_added || '')}</span>
               </a>
             `;
           }).join('');
         })
         .catch(() => {
-          homeCveList.innerHTML = '<div class="cve-home-row"><span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--c-text-muted);">Open High Priority CVE for latest threat advisories.</span></div>';
+          homeCveList.innerHTML = '<div class="ov-row"><span class="ov-row-date">Open High Priority CVE for the latest threat advisories.</span></div>';
         });
     }
   });

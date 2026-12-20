@@ -4,7 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Console Dashboard — codexrelic.com</title>
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <script>
+    (function(){
+      var t = localStorage.getItem('cr-theme-v7') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/css/style.css?v=9.1.0">
   <style>
     .dashboard-grid {
       display: grid;

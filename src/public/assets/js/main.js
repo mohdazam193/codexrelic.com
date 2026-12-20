@@ -4,9 +4,15 @@
 
 /* ── Theme: init before paint to prevent flash ── */
 (function () {
-  const stored = localStorage.getItem('cr-theme');
-  const preferred = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', stored || preferred);
+  const isV2 = document.documentElement.getAttribute('data-ui') === 'v2';
+  if (isV2) {
+    const stored = localStorage.getItem('cr-theme-v7');
+    document.documentElement.setAttribute('data-theme', stored || 'dark');
+  } else {
+    const stored = localStorage.getItem('cr-theme');
+    const preferred = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', stored || preferred);
+  }
 })();
 
 /* ── Main Init ── */
@@ -21,18 +27,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function setTheme(theme) {
+    const isV2 = root.getAttribute('data-ui') === 'v2';
     root.setAttribute('data-theme', theme);
-    localStorage.setItem('cr-theme', theme);
+    localStorage.setItem(isV2 ? 'cr-theme-v7' : 'cr-theme', theme);
     if (toggle) {
       const label = toggle.querySelector('.toggle-label');
       const icon  = toggle.querySelector('.toggle-icon');
-      if (label) label.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+      if (label) {
+        label.textContent = isV2
+          ? (theme === 'dark' ? 'Light' : 'Dark')
+          : (theme === 'dark' ? 'Light mode' : 'Dark mode');
+      }
       if (icon)  icon.innerHTML    = theme === 'dark' ? sunIcon() : moonIcon();
     }
-    // Swap brand logo source dynamically
+    // Swap brand logo source dynamically (skip custom SVG marks)
     document.querySelectorAll('.sidebar-brand img, img.brand-logo').forEach(img => {
       const src = img.getAttribute('src');
-      if (src) {
+      if (src && !src.endsWith('.svg')) {
         const baseDir = src.substring(0, src.lastIndexOf('/') + 1);
         img.setAttribute('src', baseDir + (theme === 'dark' ? 'logo-dark.png' : 'logo-light.png'));
       }
@@ -48,6 +59,73 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 
+
+  /* Mobile Drawer (cr-v2 / Tilda Principles layout) */
+  const crMenuBtn = document.getElementById('cr-menu-btn');
+  const crMobileDrawer = document.getElementById('cr-mobile-drawer');
+  if (crMenuBtn && crMobileDrawer) {
+    crMenuBtn.addEventListener('click', () => {
+      const open = crMobileDrawer.classList.toggle('open');
+      crMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
+  /* Top-Nav Mobile Menu (Midnight Glass) */
+  const mgMenuBtn = document.getElementById('mg-menu-btn');
+  const mgMobileMenu = document.getElementById('mg-mobile-menu');
+  if (mgMenuBtn && mgMobileMenu) {
+    mgMenuBtn.addEventListener('click', () => {
+      const open = mgMobileMenu.classList.toggle('open');
+      mgMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
+  /* Mobile Slide-Out Drawer (UI/UX 2.0) */
+  const drawerBtn = document.getElementById('ops-drawer-toggle');
+  const drawerBackdrop = document.getElementById('ops-drawer-backdrop');
+  const sidebarEl = document.querySelector('.sidebar, .nat-sidebar, .ov-sidebar');
+
+  function setDrawerOpen(open) {
+    if (!sidebarEl) return;
+    sidebarEl.classList.toggle('drawer-open', open);
+    if (drawerBackdrop) drawerBackdrop.classList.toggle('open', open);
+    if (drawerBtn) drawerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+
+  if (drawerBtn && sidebarEl) {
+    drawerBtn.addEventListener('click', () => {
+      setDrawerOpen(!sidebarEl.classList.contains('drawer-open'));
+    });
+  }
+  if (drawerBackdrop) {
+    drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
+  }
+  if (sidebarEl) {
+    sidebarEl.querySelectorAll('.nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        if (window.innerWidth <= 960) setDrawerOpen(false);
+      });
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sidebarEl && sidebarEl.classList.contains('drawer-open')) {
+      setDrawerOpen(false);
+    }
+  });
+
+  /* Live UTC Clock (UI/UX 2.0) */
+  const utcClockEls = document.querySelectorAll('[data-utc-clock]');
+  if (utcClockEls.length > 0) {
+    const tickClock = () => {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const formatted = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())} UTC`;
+      utcClockEls.forEach(el => { el.textContent = formatted; });
+    };
+    tickClock();
+    setInterval(tickClock, 1000);
+  }
 
   /* Active Nav Link */
   const fullPath = window.location.pathname;
@@ -182,13 +260,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     ws.onopen = () => {
-      statusEl.textContent = 'WS CON';
-      statusEl.className = 'bento-status status-green';
+      if (statusEl) {
+        statusEl.textContent = 'LIVE WS';
+        statusEl.className = document.body.classList.contains('ops-v2') ? 'ed-ws-state' : 'bento-status status-green';
+      }
+      const dot = document.getElementById('ed-status-dot');
+      if (dot) dot.classList.remove('is-off');
     };
 
     ws.onclose = () => {
-      statusEl.textContent = 'DISCON';
-      statusEl.className = 'bento-status status-red';
+      if (statusEl) {
+        statusEl.textContent = 'STANDBY';
+        statusEl.className = document.body.classList.contains('ops-v2') ? 'ed-ws-state' : 'bento-status status-red';
+      }
+      const dot = document.getElementById('ed-status-dot');
+      if (dot) dot.classList.add('is-off');
     };
 
     ws.onmessage = (event) => {

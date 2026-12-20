@@ -3,59 +3,70 @@
    Stack: Vanilla CSS | Fonts: Space Grotesk + Inter + JetBrains Mono
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=Inter:wght@400;500;600;700&display=swap');
 
 /* 1. DESIGN TOKENS */
 
 :root {
-  --c-bg:            #07151e;
-  --c-surface:       #0b2431;
-  --c-card:          #0e2e3f;
-  --c-card-hover:    #143d54;
-  --c-border:        #194a64;
-  --c-border-accent: #5dd1c5;
-  --c-text:          #e2f0f5;
-  --c-text-secondary:#8bb1c4;
-  --c-text-muted:    #557d91;
-  --c-accent:        #5dd1c5;
-  --c-accent-hover:  #7ce5db;
-  --c-accent-dim:    rgba(93, 209, 197, 0.10);
-  --c-accent-glow:   0 0 24px rgba(93, 209, 197, 0.20);
-  --c-green:         #10b981;
-  --c-green-dim:     rgba(16, 185, 129, 0.10);
-  --c-red:           #ef4444;
-  --c-amber:         #f59e0b;
-  --sidebar-w:       350px;
-  --content-max:     860px;
+  --c-bg:            #07090a;
+  --c-surface:       #0d1113;
+  --c-card:          #0d1113;
+  --c-card-hover:    #141a1d;
+  --c-border:        #1f292c;
+  --c-border-strong: #304146;
+  --c-border-accent: #4fd1c5;
+  --c-text:          #f1f5f4;
+  --c-text-secondary:#b2c0c4;
+  --c-text-muted:    #73858a;
+  --c-accent:        #4fd1c5;
+  --c-accent-hover:  #7fe0d6;
+  --c-accent-dim:    rgba(79, 209, 197, 0.11);
+  --c-accent-glow:   0 0 18px rgba(79, 209, 197, 0.14);
+  --c-cyan:          #93c5fd;
+  --c-cyan-dim:      rgba(147, 197, 253, 0.10);
+  --c-green:         #34d399;
+  --c-green-dim:     rgba(52, 211, 153, 0.10);
+  --c-red:           #f87171;
+  --c-red-dim:       rgba(248, 113, 113, 0.12);
+  --c-amber:         #fbbf24;
+  --c-amber-dim:     rgba(251, 191, 36, 0.12);
+  --sidebar-w:       248px;
+  --content-max:     1120px;
   --logo-watermark:  url('../images/logo-dark.png');
   --logo-filter:     hue-rotate(0deg);
   --sp-1: 0.25rem; --sp-2: 0.5rem; --sp-3: 0.75rem; --sp-4: 1rem;
   --sp-5: 1.25rem; --sp-6: 1.5rem; --sp-8: 2rem; --sp-10: 2.5rem;
   --sp-12: 3rem; --sp-16: 4rem;
-  --font-sans:    'Inter', system-ui, sans-serif;
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
-  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-full: 9999px;
-  --t-fast: 0.15s ease; --t-base: 0.25s ease;
+  --font-sans:    'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Fragment Mono', ui-monospace, Menlo, monospace;
+  --font-mono:    'Fragment Mono', ui-monospace, Menlo, monospace;
+  --r-sm: 4px; --r-md: 6px; --r-lg: 10px; --r-full: 9999px;
+  --t-fast: 0.14s ease; --t-base: 0.22s ease;
 }
 
 [data-theme="light"] {
-  --c-bg:            #ecf1f0;
-  --c-surface:       #f7faf9;
+  --c-bg:            #f4f7f6;
+  --c-surface:       #ffffff;
   --c-card:          #ffffff;
-  --c-card-hover:    #f2f6f5;
-  --c-border:        #d2deda;
-  --c-border-accent: #087a6e;
-  --c-text:          #0a282b;
-  --c-text-secondary:#405f63;
-  --c-text-muted:    #829c9f;
-  --c-accent:        #087a6e;
-  --c-accent-hover:  #065e55;
-  --c-accent-dim:    rgba(8, 122, 110, 0.07);
-  --c-accent-glow:   0 0 24px rgba(8, 122, 110, 0.12);
+  --c-card-hover:    #ecf1f0;
+  --c-border:        #d7e0de;
+  --c-border-strong: #b4c4c1;
+  --c-border-accent: #119188;
+  --c-text:          #0e2730;
+  --c-text-secondary:#3d555c;
+  --c-text-muted:    #687f86;
+  --c-accent:        #119188;
+  --c-accent-hover:  #0d746d;
+  --c-accent-dim:    rgba(17, 145, 136, 0.09);
+  --c-accent-glow:   0 0 18px rgba(17, 145, 136, 0.12);
+  --c-cyan:          #2563eb;
+  --c-cyan-dim:      rgba(37, 99, 235, 0.09);
   --c-green:         #059669;
+  --c-green-dim:     rgba(5, 150, 105, 0.10);
   --c-red:           #dc2626;
+  --c-red-dim:       rgba(220, 38, 38, 0.09);
   --c-amber:         #d97706;
+  --c-amber-dim:     rgba(217, 119, 6, 0.10);
   --logo-watermark:  url('../images/logo-light.png');
 }
 
@@ -149,8 +160,10 @@ p { color: var(--c-text-secondary); line-height: 1.8; }
 
 /* 5. SIDEBAR COMPONENTS */
 .sidebar-brand {
-  display: flex; align-items: center; gap: var(--sp-3);
-  margin-bottom: var(--sp-8); text-decoration: none; flex-shrink: 0;
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: var(--sp-5); padding: 4px 8px 12px;
+  border-bottom: 1px solid var(--c-border);
+  text-decoration: none; flex-shrink: 0;
 }
 
 /* Palette selector swatches */
@@ -188,7 +201,7 @@ p { color: var(--c-text-secondary); line-height: 1.8; }
   box-shadow: 0 0 10px var(--c-accent);
 }
 .sidebar-brand img, img[alt="Sigil"] {
-  height: 128px !important;
+  height: 30px !important;
   width: auto;
   max-width: 100%;
   object-fit: contain;
@@ -216,28 +229,35 @@ p { color: var(--c-text-secondary); line-height: 1.8; }
 
 .nav-group-label {
   font-family: var(--font-mono);
-  font-size: 0.72rem; text-transform: uppercase;
-  letter-spacing: 0.14em; color: var(--c-text-muted);
-  padding: var(--sp-3) var(--sp-4) var(--sp-1);
+  font-size: 0.62rem; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--c-text-muted);
+  padding: 10px 10px 4px;
 }
 
 .nav-link {
-  display: flex; align-items: center; gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-4);
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px;
   border-radius: var(--r-sm);
-  font-size: 0.95rem; color: var(--c-text-secondary);
-  transition: all var(--t-fast); position: relative; text-decoration: none;
+  font-size: 0.84rem; color: var(--c-text-secondary);
+  transition: background var(--t-fast), color var(--t-fast);
+  position: relative; text-decoration: none;
+  border: 1px solid transparent;
 }
-.nav-link:hover { background: var(--c-accent-dim); color: var(--c-text); }
-.nav-link.active { background: var(--c-accent-dim); color: var(--c-accent); font-weight: 500; }
+.nav-link:hover { background: var(--c-card-hover); color: var(--c-text); border-color: var(--c-border); }
+.nav-link.active {
+  background: var(--c-accent-dim);
+  color: var(--c-accent);
+  font-weight: 500;
+  border-color: rgba(34, 211, 170, 0.22);
+}
 .nav-link.active::before {
-  content: ''; position: absolute; left: 0; top: 50%;
+  content: ''; position: absolute; left: -1px; top: 50%;
   transform: translateY(-50%);
-  width: 2px; height: 16px; background: var(--c-accent); border-radius: 2px;
+  width: 2px; height: 14px; background: var(--c-accent); border-radius: 1px;
 }
-.nav-icon { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.6; transition: opacity var(--t-fast); }
+.nav-icon { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.65; transition: opacity var(--t-fast); }
 .nav-link.active .nav-icon, .nav-link:hover .nav-icon { opacity: 1; }
-.nav-sep { height: 1px; background: var(--c-border); margin: var(--sp-2) 0; }
+.nav-sep { height: 1px; background: var(--c-border); margin: 6px 4px; opacity: 0.7; }
 
 .sidebar-footer {
   margin-top: auto; padding-top: var(--sp-4);
