@@ -3,7 +3,7 @@ trigger: none # Do not trigger on code push, only trigger via the Pipeline resou
 resources:
   pipelines:
     - pipeline: BuildPipeline
-      source: '\Build\Code Build Pipelines' # Matching the exact folder and name from Azure DevOps
+      source: '\Build\Normal build' # Matching the exact folder and name from Azure DevOps
       trigger: none
 
 pool:
