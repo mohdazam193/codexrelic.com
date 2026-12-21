@@ -3,59 +3,59 @@
    Stack: Vanilla CSS | Fonts: Space Grotesk + Inter + JetBrains Mono
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap');
 
-/* 1. DESIGN TOKENS */
+/* 1. DESIGN TOKENS — Warm Sandstone & Slate */
 
 :root {
-  --c-bg:            #07151e;
-  --c-surface:       #0b2431;
-  --c-card:          #0e2e3f;
-  --c-card-hover:    #143d54;
-  --c-border:        #194a64;
-  --c-border-accent: #5dd1c5;
-  --c-text:          #e2f0f5;
-  --c-text-secondary:#8bb1c4;
-  --c-text-muted:    #557d91;
-  --c-accent:        #5dd1c5;
-  --c-accent-hover:  #7ce5db;
-  --c-accent-dim:    rgba(93, 209, 197, 0.10);
-  --c-accent-glow:   0 0 24px rgba(93, 209, 197, 0.20);
-  --c-green:         #10b981;
-  --c-green-dim:     rgba(16, 185, 129, 0.10);
-  --c-red:           #ef4444;
-  --c-amber:         #f59e0b;
-  --sidebar-w:       350px;
-  --content-max:     860px;
+  --c-bg:            #121214;
+  --c-surface:       #1b1c20;
+  --c-card:          #1b1c20;
+  --c-card-hover:    #222429;
+  --c-border:        #2a2d33;
+  --c-border-accent: #7fa4bd;
+  --c-text:          #f2f0ec;
+  --c-text-secondary:#c0bdb7;
+  --c-text-muted:    #8b8984;
+  --c-accent:        #7fa4bd;
+  --c-accent-hover:  #97b8ce;
+  --c-accent-dim:    rgba(127, 164, 189, 0.14);
+  --c-accent-glow:   0 0 18px rgba(127, 164, 189, 0.16);
+  --c-green:         #6ea88b;
+  --c-green-dim:     rgba(110, 168, 139, 0.12);
+  --c-red:           #c97b74;
+  --c-amber:         #c9a66b;
+  --sidebar-w:       252px;
+  --content-max:     1120px;
   --logo-watermark:  url('../images/logo-dark.png');
   --logo-filter:     hue-rotate(0deg);
   --sp-1: 0.25rem; --sp-2: 0.5rem; --sp-3: 0.75rem; --sp-4: 1rem;
   --sp-5: 1.25rem; --sp-6: 1.5rem; --sp-8: 2rem; --sp-10: 2.5rem;
   --sp-12: 3rem; --sp-16: 4rem;
-  --font-sans:    'Inter', system-ui, sans-serif;
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
-  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-full: 9999px;
-  --t-fast: 0.15s ease; --t-base: 0.25s ease;
+  --font-sans:    'Geist', system-ui, -apple-system, sans-serif;
+  --font-display: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-mono:    'Geist Mono', ui-monospace, Menlo, monospace;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-full: 9999px;
+  --t-fast: 0.14s ease; --t-base: 0.22s ease;
 }
 
 [data-theme="light"] {
-  --c-bg:            #ecf1f0;
-  --c-surface:       #f7faf9;
-  --c-card:          #ffffff;
-  --c-card-hover:    #f2f6f5;
-  --c-border:        #d2deda;
-  --c-border-accent: #087a6e;
-  --c-text:          #0a282b;
-  --c-text-secondary:#405f63;
-  --c-text-muted:    #829c9f;
-  --c-accent:        #087a6e;
-  --c-accent-hover:  #065e55;
-  --c-accent-dim:    rgba(8, 122, 110, 0.07);
-  --c-accent-glow:   0 0 24px rgba(8, 122, 110, 0.12);
-  --c-green:         #059669;
-  --c-red:           #dc2626;
-  --c-amber:         #d97706;
+  --c-bg:            #f6f4f0;
+  --c-surface:       #fdfcfa;
+  --c-card:          #fdfcfa;
+  --c-card-hover:    #f4f1ec;
+  --c-border:        #ddd8cf;
+  --c-border-accent: #4a6b82;
+  --c-text:          #1c1e22;
+  --c-text-secondary:#4d525b;
+  --c-text-muted:    #747982;
+  --c-accent:        #4a6b82;
+  --c-accent-hover:  #3a576b;
+  --c-accent-dim:    rgba(74, 107, 130, 0.10);
+  --c-accent-glow:   0 0 18px rgba(74, 107, 130, 0.12);
+  --c-green:         #3c765c;
+  --c-red:           #9c4d45;
+  --c-amber:         #997437;
   --logo-watermark:  url('../images/logo-light.png');
 }
 

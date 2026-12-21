@@ -104,9 +104,12 @@ stages:
               severityThreshold: "high"
 
           - script: |
-              echo "Injecting 3-point semantic version into UI assets..."
-              find src/public -type f -name "*.html" -exec sed -i "s/codexrelic.com v1.0.0/codexrelic.com v$(Build.BuildNumber)/g" {} +
-            displayName: "Inject 3-Point Version $(Build.BuildNumber)"
+              BUILD_DATE=$(date -u +%d%b%y | tr '[:upper:]' '[:lower:]')
+              MAJOR_MINOR=$(echo "$(Build.BuildNumber)" | grep -Eo '^[0-9]+\.[0-9]+' || echo "1.0")
+              ARTIFACT_VERSION="${MAJOR_MINOR}.${BUILD_DATE}"
+              echo "Injecting 3-point date version v${ARTIFACT_VERSION} into UI assets..."
+              find src/public -type f -name "*.html" -exec sed -i "s/codexrelic.com v1.0.0/codexrelic.com v${ARTIFACT_VERSION}/g" {} +
+            displayName: "Inject 3-Point Date Version"
 
           - script: |
               echo "Setting up QEMU for multi-arch ARM64 build..."
