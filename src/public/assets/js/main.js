@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tickerContainer.appendChild(contentWrap);
         
         // Append to layout or body
-        const mainEl = document.querySelector('.main') || document.body;
+        const mainEl = document.querySelector('.main') || document.querySelector('.fg-main') || document.body;
         mainEl.appendChild(tickerContainer);
       }
     })

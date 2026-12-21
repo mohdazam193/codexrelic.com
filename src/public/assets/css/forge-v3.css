@@ -1025,6 +1025,104 @@ body.fg-body::before {
 
 .fg-footer-links a:hover { color: var(--fg-accent); }
 
+/* ── CVE Security News Ticker ─────────────────────────────── */
+.cve-ticker {
+  position: fixed;
+  bottom: 0;
+  left: var(--fg-sidebar-w);
+  right: 0;
+  height: 48px;
+  background: var(--fg-card);
+  border-top: 1px solid var(--fg-border);
+  display: flex;
+  align-items: center;
+  z-index: 900;
+  overflow: hidden;
+}
+
+@media (max-width: 1024px) {
+  .cve-ticker {
+    left: 0;
+    bottom: 66px; /* above mobile nav */
+  }
+}
+
+.cve-ticker-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  height: 100%;
+  background: var(--fg-bg-subtle);
+  border-right: 1px solid var(--fg-border);
+  font-family: var(--fg-font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--fg-accent);
+  letter-spacing: 0.05em;
+  z-index: 10;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--fg-red);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--fg-red);
+  animation: ticker-pulse 2s infinite;
+}
+
+@keyframes ticker-pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(201, 123, 116, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(201, 123, 116, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(201, 123, 116, 0); }
+}
+
+.cve-ticker-wrap {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.cve-ticker-content {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding-left: 32px;
+  animation: ticker-scroll 90s linear infinite;
+}
+
+.cve-ticker:hover .cve-ticker-content {
+  animation-play-state: paused;
+}
+
+@keyframes ticker-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
+.cve-ticker-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-text-2);
+  font-family: var(--fg-font-mono);
+  font-size: 0.8rem;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.cve-ticker-item:hover {
+  color: var(--fg-accent);
+}
+
+.cve-ticker-icon {
+  font-size: 1rem;
+}
+
 /* ── Subpage Full-Width Compatibility Layer ───────────────── */
 body.fg-body .layout { display: block; }
 body.fg-body .mobile-nav { display: none !important; }
