@@ -215,6 +215,32 @@
             </div>
           </article>
 
+          <!-- Featured Project: Automated Vulnerability Remediation POC -->
+          <article class="project-card" id="auto-vuln-remediation">
+            <div class="project-card-header">
+              <div class="project-title-wrap">
+                <span class="project-badge">DEVSECOPS POC</span>
+                <h2 class="project-title">Automated Vulnerability Remediation Pipeline</h2>
+              </div>
+              <span class="project-status status-green">DOCUMENTED &amp; DRY-RUN VERIFIED</span>
+            </div>
+            <p class="project-desc">
+              Guardrail-protected remediation workflow that scans OSV &amp; CISA KEV advisories, filters strictly to the <code>codexrelic.com</code> stack (<code>src/requirements.txt</code> &amp; <code>alpine:3.20</code>), applies safe patch/minor fixes on <code>sec/auto-fix-*</code> branches, runs UAT smoke checks, and opens a human-reviewed PR for promotion across <code>main &rarr; stage &rarr; prod</code>.
+            </p>
+            <div class="project-footer">
+              <div class="project-tags">
+                <span class="project-tag">OSV API</span>
+                <span class="project-tag">CISA KEV</span>
+                <span class="project-tag">Azure Pipelines</span>
+                <span class="project-tag">Python</span>
+                <span class="project-tag">Guardrails</span>
+              </div>
+              <a href="projects/auto-vuln-remediation-poc.html" class="btn btn-primary btn-sm" style="font-size: 0.78rem;">
+                View Architecture &amp; Diagrams &rarr;
+              </a>
+            </div>
+          </article>
+
         </div>
       </div>
     

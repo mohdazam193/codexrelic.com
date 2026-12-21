@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07151e">
+  <link rel="icon" type="image/png" href="../assets/images/logo-dark.png">
+  <title>Automated Vulnerability Remediation POC — codexrelic.com</title>
+  <meta name="description" content="Guardrail-protected automated vulnerability management POC for codexrelic.com: OSV & CISA KEV stack filtering, auto-branching, UAT smoke checks, and Azure DevOps PR promotion.">
+  <link rel="stylesheet" href="../assets/css/style.css?v=codexrelic.com v1.0.0">
+  <style>
+    .poc-wrap { max-width: 960px; display: flex; flex-direction: column; gap: var(--sp-6); }
+    .poc-card {
+      background: var(--c-card);
+      border: 1px solid var(--c-border);
+      border-radius: var(--r-md);
+      padding: var(--sp-6);
+    }
+    .poc-svg-box {
+      background: var(--c-surface);
+      border: 1px solid var(--c-border);
+      border-radius: var(--r-sm);
+      padding: var(--sp-4);
+      overflow-x: auto;
+    }
+    .poc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--sp-4);
+      margin-top: var(--sp-4);
+    }
+    .poc-item {
+      background: var(--c-surface);
+      border: 1px solid var(--c-border);
+      border-radius: var(--r-sm);
+      padding: var(--sp-4);
+    }
+    .poc-item strong { display: block; color: var(--c-accent); font-family: var(--font-mono); font-size: 0.78rem; margin-bottom: 6px; }
+    .poc-pre {
+      background: var(--c-bg);
+      border: 1px solid var(--c-border);
+      border-radius: var(--r-sm);
+      padding: var(--sp-4);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.65;
+      color: var(--c-text-secondary);
+    }
+    .poc-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .poc-table th, .poc-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--c-border); }
+    .poc-table th { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; color: var(--c-text-muted); }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="sidebar-brand" href="../index.html">
+      <img src="../assets/images/logo-dark.png" style="height:24px;object-fit:contain" alt="Logo">
+    </a>
+    <nav class="nav" role="navigation">
+      <span class="nav-group-label">Navigation</span>
+      <a href="../index.html" class="nav-link">Home</a>
+      <a href="../projects.html" class="nav-link active">Projects</a>
+      <a href="../cve.html" class="nav-link">High Priority CVE</a>
+      <a href="../attack-matrix.html" class="nav-link">Attack Matrix</a>
+      <a href="../contact.html" class="nav-link">Contact</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle colour theme">
+        <span class="toggle-label">Light mode</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="poc-wrap">
+      <div class="page-header">
+        <a href="../projects.html" class="btn btn-outline btn-sm" style="margin-bottom:var(--sp-4);">&larr; Back to Projects</a>
+        <div class="page-eyebrow">DEVSECOPS &middot; AUTOMATION POC</div>
+        <h1 class="page-title">Automated Vulnerability Remediation Pipeline</h1>
+        <p style="margin-top:var(--sp-2);">End-to-end, guardrail-protected workflow that filters advisories strictly to the <code>codexrelic.com</code> stack, patches safely on an isolated branch, validates on UAT, and opens a human-reviewed PR for promotion across <code>main &rarr; stage &rarr; prod</code>.</p>
+      </div>
+
+      <section class="poc-card">
+        <h2 style="font-size:1.15rem;margin-bottom:var(--sp-3);">End-to-End Architecture</h2>
+        <div class="poc-svg-box">
+          <svg viewBox="0 0 900 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Automated Vulnerability Remediation Architecture Diagram">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0 1L10 5L0 9z" fill="var(--c-accent)"/>
+              </marker>
+            </defs>
+            <!-- Connector arrows -->
+            <line x1="145" y1="65" x2="178" y2="65" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="322" y1="65" x2="355" y2="65" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="499" y1="65" x2="532" y2="65" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="676" y1="65" x2="709" y2="65" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="782" y1="100" x2="782" y2="132" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="709" y1="168" x2="545" y2="168" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="380" y1="168" x2="210" y2="168" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
+
+            <!-- Row 1 -->
+            <rect x="12" y="30" width="133" height="70" rx="8" fill="var(--c-card)" stroke="var(--c-border)" stroke-width="1.5"/>
+            <text x="78" y="58" text-anchor="middle" fill="var(--c-accent)" font-family="monospace" font-size="11" font-weight="700">1. SCAN</text>
+            <text x="78" y="77" text-anchor="middle" fill="var(--c-text)" font-size="11">OSV + CISA KEV</text>
+
+            <rect x="180" y="30" width="142" height="70" rx="8" fill="var(--c-card)" stroke="var(--c-border)" stroke-width="1.5"/>
+            <text x="251" y="58" text-anchor="middle" fill="var(--c-accent)" font-family="monospace" font-size="11" font-weight="700">2. FILTER</text>
+            <text x="251" y="77" text-anchor="middle" fill="var(--c-text)" font-size="11">requirements &amp; Alpine</text>
+
+            <rect x="357" y="30" width="142" height="70" rx="8" fill="var(--c-card)" stroke="var(--c-amber)" stroke-width="1.5"/>
+            <text x="428" y="58" text-anchor="middle" fill="var(--c-amber)" font-family="monospace" font-size="11" font-weight="700">3. GUARDRAILS</text>
+            <text x="428" y="77" text-anchor="middle" fill="var(--c-text)" font-size="11">Patch/Minor &middot; Cap 2</text>
+
+            <rect x="534" y="30" width="142" height="70" rx="8" fill="var(--c-card)" stroke="var(--c-border)" stroke-width="1.5"/>
+            <text x="605" y="58" text-anchor="middle" fill="var(--c-accent)" font-family="monospace" font-size="11" font-weight="700">4. BRANCH &amp; FIX</text>
+            <text x="605" y="77" text-anchor="middle" fill="var(--c-text)" font-size="11">sec/auto-fix-*</text>
+
+            <rect x="711" y="30" width="142" height="70" rx="8" fill="var(--c-card)" stroke="var(--c-green)" stroke-width="1.5"/>
+            <text x="782" y="58" text-anchor="middle" fill="var(--c-green)" font-family="monospace" font-size="11" font-weight="700">5. VERIFY</text>
+            <text x="782" y="77" text-anchor="middle" fill="var(--c-text)" font-size="11">pip &middot; flake8 &middot; compile</text>
+
+            <!-- Row 2 -->
+            <rect x="711" y="134" width="142" height="68" rx="8" fill="var(--c-card)" stroke="var(--c-accent)" stroke-width="1.5"/>
+            <text x="782" y="162" text-anchor="middle" fill="var(--c-accent)" font-family="monospace" font-size="11" font-weight="700">6. UAT SMOKE</text>
+            <text x="782" y="180" text-anchor="middle" fill="var(--c-text)" font-size="11">HTTP &amp; /api/cves</text>
+
+            <rect x="382" y="134" width="162" height="68" rx="8" fill="var(--c-card)" stroke="var(--c-green)" stroke-width="1.5"/>
+            <text x="463" y="162" text-anchor="middle" fill="var(--c-green)" font-family="monospace" font-size="11" font-weight="700">7. OPEN ADO PR</text>
+            <text x="463" y="180" text-anchor="middle" fill="var(--c-text)" font-size="11">Attach Evidence &rarr; main</text>
+
+            <rect x="12" y="134" width="196" height="68" rx="8" fill="var(--c-card)" stroke="var(--c-border-accent)" stroke-width="1.5"/>
+            <text x="110" y="162" text-anchor="middle" fill="var(--c-accent)" font-family="monospace" font-size="11" font-weight="700">8. HUMAN PROMOTION</text>
+            <text x="110" y="180" text-anchor="middle" fill="var(--c-text)" font-size="11">main &rarr; stage &rarr; prod</text>
+          </svg>
+        </div>
+      </section>
+
+      <section class="poc-card">
+        <h2 style="font-size:1.15rem;margin-bottom:var(--sp-3);">Built-In Guardrails</h2>
+        <table class="poc-table">
+          <thead>
+            <tr><th>Control</th><th>Policy</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Branch Protection</td><td>Never pushes directly to <code>main</code>, <code>stage</code>, or <code>prod</code>; only creates <code>sec/auto-fix-*</code> branches.</td></tr>
+            <tr><td>Allowlisted Files</td><td>Only edits <code>src/requirements.txt</code> and <code>docker/Dockerfile</code>; unexpected diffs abort the run.</td></tr>
+            <tr><td>SemVer Safety</td><td>Auto-patches <strong>patch &amp; minor</strong> fixes for CRITICAL/HIGH/KEV; flags major bumps for manual review.</td></tr>
+            <tr><td>Anti-Spam &amp; Cap</td><td>Deduplicates against open ADO PRs and caps automated PRs at <strong>2 per run</strong>.</td></tr>
+            <tr><td>Kill Switch</td><td><code>AUTO_REMEDIATE_ENABLED=false</code> switches instantly to read-only scan &amp; report mode.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="poc-card">
+        <h2 style="font-size:1.15rem;margin-bottom:var(--sp-2);">Verified Dry-Run Output</h2>
+        <pre class="poc-pre">Scanned 13 packages | actionable=2 | auto_fixes=1 | manual_review=1
+[DRY-RUN] PyJWT: 2.15.1 -&gt; 2.16.0          (HIGH + CISA KEV -> auto-PR)
+[FLAGGED] fastapi: 0.168.3 -&gt; 2.0.0        (major_version_bump_requires_human_review)
+[IGNORED] urllib3: LOW severity            (below CRITICAL/HIGH threshold)</pre>
+        <div class="poc-grid">
+          <div class="poc-item"><strong>Scanner &amp; Filter</strong><code>automation/08-auto-vuln-remediation/scan_and_filter.py</code></div>
+          <div class="poc-item"><strong>Guardrailed Patcher</strong><code>automation/08-auto-vuln-remediation/apply_fix.py</code></div>
+          <div class="poc-item"><strong>UAT Smoke Checks</strong><code>automation/08-auto-vuln-remediation/uat_smoke_test.py</code></div>
+          <div class="poc-item"><strong>ADO Pipeline &amp; PR Bot</strong><code>ci-cd/docker/azure-pipelines-auto-remediate.yml</code></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="../assets/js/main.js?v=codexrelic.com v1.0.0"></script>
+</body>
+</html>
