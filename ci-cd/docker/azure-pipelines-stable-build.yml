@@ -18,8 +18,9 @@ variables:
 
   # CloudRepo Container Registry Configuration
   cloudRepoRegistryUrl: "codexrelic.mycloudrepo.io"
+  cloudRepoRepository: "codexrelic"
   imageRepository: "codexrelic-api"
-  fullImageName: "$(cloudRepoRegistryUrl)/$(imageRepository)"
+  fullImageName: "$(cloudRepoRegistryUrl)/repositories/$(cloudRepoRepository)/$(imageRepository)"
 
   # Azure DevOps Service Connection (Docker Registry connection configured with CloudRepo URL)
   dockerRegistryServiceConnection: "cloudrepo-connection"

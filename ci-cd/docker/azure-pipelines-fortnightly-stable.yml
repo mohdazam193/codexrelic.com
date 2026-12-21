@@ -23,8 +23,9 @@ variables:
 
   # CloudRepo Container Registry Configuration
   cloudRepoRegistryUrl: "codexrelic.mycloudrepo.io"
+  cloudRepoRepository: "codexrelic"
   imageRepository: "codexrelic-api"
-  fullImageName: "$(cloudRepoRegistryUrl)/$(imageRepository)"
+  fullImageName: "$(cloudRepoRegistryUrl)/repositories/$(cloudRepoRepository)/$(imageRepository)"
 
   dockerRegistryServiceConnection: "cloudrepo-connection"
   snykServiceConnection: "Synk"
