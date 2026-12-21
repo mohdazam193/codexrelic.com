@@ -1,0 +1,179 @@
+# Fortnightly Stable Release Promotion Pipeline
+# Runs on the 1st and 15th of every month (02:00 UTC) when main has new commits.
+# Automatically promotes the latest verified main build (including auto-upgraded
+# dependencies) to CloudRepo using strict numeric SemVer: 1.0.<YYYYMMDD>
+
+trigger: none
+pr: none
+
+schedules:
+  - cron: "0 2 1,15 * *"
+    displayName: "Fortnightly Stable Release to CloudRepo"
+    branches:
+      include:
+        - main
+    always: false # Only promote when main has changes since the last fortnightly release
+
+pool:
+  vmImage: "ubuntu-26.04"
+
+variables:
+  majorVersion: "1"
+  minorVersion: "0"
+
+  # CloudRepo Container Registry Configuration
+  cloudRepoRegistryUrl: "codexrelic.mycloudrepo.io"
+  imageRepository: "codexrelic-api"
+  fullImageName: "$(cloudRepoRegistryUrl)/$(imageRepository)"
+
+  dockerRegistryServiceConnection: "cloudrepo-connection"
+  snykServiceConnection: "Synk"
+  PIP_CACHE_DIR: $(Pipeline.Workspace)/.pip
+
+stages:
+  - stage: ValidateAndBuild
+    displayName: "Quality & Security Gates (Fortnightly)"
+    jobs:
+      - job: BuildAndScan
+        displayName: "Lint, Snyk Gates & ARM64 Build"
+        steps:
+          - checkout: self
+            persistCredentials: true
+
+          - script: |
+              RELEASE_DATE=$(date -u +%Y%m%d)
+              RELEASE_VERSION="$(majorVersion).$(minorVersion).${RELEASE_DATE}"
+              echo "=========================================="
+              echo "Fortnightly Stable Version: ${RELEASE_VERSION}"
+              echo "Registry Target: $(fullImageName)"
+              echo "=========================================="
+
+              # Enforce strict 3-point numeric SemVer pattern
+              if ! echo "${RELEASE_VERSION}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+                echo "##vso[task.logissue type=error]Invalid release version '${RELEASE_VERSION}'."
+                exit 1
+              fi
+
+              echo "##vso[task.setvariable variable=releaseVersion;isOutput=true]${RELEASE_VERSION}"
+              echo "##vso[build.updatebuildnumber]${RELEASE_VERSION}"
+            name: VersionStep
+            displayName: "Compute & Validate 3-Point Date SemVer"
+
+          - task: Cache@2
+            displayName: "Cache Python Pip Packages"
+            inputs:
+              key: 'pip | "$(Agent.OS)" | src/requirements.txt'
+              restoreKeys: |
+                pip | "$(Agent.OS)"
+              path: $(PIP_CACHE_DIR)
+
+          - script: |
+              echo "Installing Python dependencies for validation..."
+              echo "precedence ::ffff:0:0/96  100" | sudo tee -a /etc/gai.conf >/dev/null || true
+
+              for attempt in 1 2 3; do
+                echo "Attempt $attempt: Installing dependencies..."
+                if [ "$attempt" -eq 1 ]; then
+                  python3 -m pip install --prefer-binary --no-compile --default-timeout=30 --retries 2 -r src/requirements.txt pytest flake8 && break
+                elif [ "$attempt" -eq 2 ]; then
+                  python3 -m pip install --prefer-binary --no-compile --default-timeout=45 --retries 2 --trusted-host pypi.org --trusted-host files.pythonhosted.org -r src/requirements.txt pytest flake8 && break
+                else
+                  python3 -m pip install --prefer-binary --no-compile --default-timeout=45 --retries 2 -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com -r src/requirements.txt pytest flake8 && break || {
+                    echo "Failed to install dependencies after 3 attempts."
+                    exit 1
+                  }
+                fi
+                sleep 3
+              done
+            displayName: "Install Validation Dependencies"
+
+          - script: |
+              echo "Running Python syntax validation..."
+              python3 -m flake8 src/ --count --select=E9,F63,F7,F82 --show-source --statistics
+              python3 -m compileall -q src/api src/server.py
+            displayName: "Validate Code Integrity"
+
+          - task: SnykSecurityScan@1
+            displayName: "Snyk SCA Dependency Security Gate"
+            inputs:
+              serviceConnectionEndpoint: $(snykServiceConnection)
+              testType: "app"
+              targetFile: "src/requirements.txt"
+              monitorWhen: "always"
+              failOnIssues: true
+              severityThreshold: "high"
+
+          - script: |
+              VER="$(VersionStep.releaseVersion)"
+              echo "Injecting version v${VER} into HTML footers..."
+              find src/public -type f -name "*.html" -exec sed -i "s/codexrelic.com v1.0.0/codexrelic.com v${VER}/g" {} +
+            displayName: "Inject Fortnightly Version into UI"
+
+          - script: |
+              echo "Setting up QEMU for ARM64 cross-compilation..."
+              docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
+            displayName: "Setup Multi-Arch QEMU"
+
+          - task: Docker@2
+            displayName: "Login to CloudRepo"
+            inputs:
+              command: login
+              containerRegistry: $(dockerRegistryServiceConnection)
+
+          - script: |
+              VER="$(VersionStep.releaseVersion)"
+              docker buildx create --name fortnightly-builder --driver docker-container --use --driver-opt network=host || docker buildx use fortnightly-builder
+
+              docker buildx build \
+                --platform linux/arm64 \
+                --cache-from type=registry,ref=$(fullImageName):buildcache \
+                --cache-to type=registry,ref=$(fullImageName):buildcache,mode=max \
+                --load \
+                -t $(fullImageName):${VER} \
+                -t $(fullImageName):latest \
+                -f docker/Dockerfile .
+            displayName: "Build ARM64 Production Image"
+
+          - task: SnykSecurityScan@1
+            displayName: "Snyk Container Vulnerability Gate"
+            inputs:
+              serviceConnectionEndpoint: $(snykServiceConnection)
+              testType: "container"
+              dockerImageName: "$(fullImageName):$(VersionStep.releaseVersion)"
+              dockerfilePath: "docker/Dockerfile"
+              monitorWhen: "always"
+              failOnIssues: true
+              severityThreshold: "high"
+
+  - stage: PromoteToCloudRepo
+    displayName: "Push Fortnightly Stable Release to CloudRepo"
+    dependsOn: ValidateAndBuild
+    condition: succeeded()
+    variables:
+      releaseVersion: $[stageDependencies.ValidateAndBuild.BuildAndScan.outputs['VersionStep.releaseVersion']]
+    jobs:
+      - job: PushStable
+        displayName: "Push Verified Image to CloudRepo"
+        steps:
+          - checkout: self
+            persistCredentials: true
+
+          - task: Docker@2
+            displayName: "Login to CloudRepo"
+            inputs:
+              command: login
+              containerRegistry: $(dockerRegistryServiceConnection)
+
+          - script: |
+              echo "Pushing verified fortnightly stable build $(releaseVersion) to CloudRepo..."
+              docker push $(fullImageName):$(releaseVersion)
+              docker push $(fullImageName):latest
+              echo "Successfully promoted $(fullImageName):$(releaseVersion)"
+            displayName: "Push Image to CloudRepo"
+
+          - script: |
+              git config user.name "codexrelic-ci-bot"
+              git config user.email "ci-bot@codexrelic.com"
+              git tag -a "v$(releaseVersion)" -m "Fortnightly stable release v$(releaseVersion)" || true
+              git push origin "v$(releaseVersion)" || echo "Tag push skipped (check Build Service tag permissions if desired)."
+            displayName: "Tag Stable Release in Git"
