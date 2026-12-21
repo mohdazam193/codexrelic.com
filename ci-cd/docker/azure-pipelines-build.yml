@@ -65,15 +65,25 @@ stages:
         done
       displayName: 'Install Dependencies for Snyk SCA'
 
-    - task: SnykSecurityScan@1
-      displayName: Run Snyk Vulnerability Scan (SAST/SCA)
-      inputs:
-        serviceConnectionEndpoint: $(snykServiceConnection)
-        testType: 'app'
-        targetFile: 'src/requirements.txt' # Tell Snyk where the manifest is
-        monitorWhen: 'always'
-        failOnIssues: true # Fail the build if code vulnerabilities are found
-        severityThreshold: 'high'
+    - script: |
+        set -euo pipefail
+        if [ -z "${SNYK_TOKEN:-}" ]; then
+          echo "##vso[task.logissue type=error]SNYK_TOKEN secret variable is not set. Add SNYK_TOKEN in Azure DevOps pipeline variables."
+          exit 1
+        fi
+        SNYK_BIN="$(Agent.TempDirectory)/snyk-linux"
+        if [ ! -x "$SNYK_BIN" ]; then
+          echo "Downloading Snyk CLI..."
+          curl -fsSL "https://downloads.snyk.io/cli/stable/snyk-linux" -o "$SNYK_BIN"
+          chmod +x "$SNYK_BIN"
+        fi
+        TEST_EXIT=0
+        "$SNYK_BIN" test --severity-threshold=high --file=src/requirements.txt || TEST_EXIT=$?
+        "$SNYK_BIN" monitor --file=src/requirements.txt || true
+        exit $TEST_EXIT
+      env:
+        SNYK_TOKEN: $(SNYK_TOKEN)
+      displayName: 'Run Snyk Vulnerability Scan (SCA CLI)'
     - script: |
         echo "Setting up QEMU for ARM64 cross-compilation..."
         docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
@@ -124,16 +134,20 @@ stages:
         done
       displayName: 'Build Docker Image with Buildx Caching'
 
-    - task: SnykSecurityScan@1
-      displayName: Run Snyk Container Vulnerability Scan
-      inputs:
-        serviceConnectionEndpoint: $(snykServiceConnection)
-        testType: 'container'
-        dockerImageName: '$(imageName):$(Build.BuildId)'
-        dockerfilePath: 'docker/Dockerfile'
-        monitorWhen: 'always'
-        failOnIssues: true # Strict mode (change to false for audit mode)
-        severityThreshold: 'high'
+    - script: |
+        set -euo pipefail
+        SNYK_BIN="$(Agent.TempDirectory)/snyk-linux"
+        if [ ! -x "$SNYK_BIN" ]; then
+          curl -fsSL "https://downloads.snyk.io/cli/stable/snyk-linux" -o "$SNYK_BIN"
+          chmod +x "$SNYK_BIN"
+        fi
+        TEST_EXIT=0
+        "$SNYK_BIN" container test --severity-threshold=high "$(imageName):$(Build.BuildId)" --file=docker/Dockerfile || TEST_EXIT=$?
+        "$SNYK_BIN" container monitor "$(imageName):$(Build.BuildId)" --file=docker/Dockerfile || true
+        exit $TEST_EXIT
+      env:
+        SNYK_TOKEN: $(SNYK_TOKEN)
+      displayName: 'Run Snyk Container Vulnerability Scan (CLI)'
 
     - task: Docker@2
       displayName: Push Docker Image to DockerHub

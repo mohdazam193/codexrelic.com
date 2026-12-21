@@ -89,15 +89,25 @@ stages:
               python3 -m flake8 src/ --count --select=E9,F63,F7,F82 --show-source --statistics
             displayName: "Validate Code Integrity"
 
-          - task: SnykSecurityScan@1
-            displayName: "Snyk SCA Dependency Security Gate"
-            inputs:
-              serviceConnectionEndpoint: $(snykServiceConnection)
-              testType: "app"
-              targetFile: "src/requirements.txt"
-              monitorWhen: "always"
-              failOnIssues: true
-              severityThreshold: "high"
+          - script: |
+              set -euo pipefail
+              if [ -z "${SNYK_TOKEN:-}" ]; then
+                echo "##vso[task.logissue type=error]SNYK_TOKEN secret variable is not set. Add SNYK_TOKEN in Azure DevOps pipeline variables."
+                exit 1
+              fi
+              SNYK_BIN="$(Agent.TempDirectory)/snyk-linux"
+              if [ ! -x "$SNYK_BIN" ]; then
+                echo "Downloading Snyk CLI..."
+                curl -fsSL "https://downloads.snyk.io/cli/stable/snyk-linux" -o "$SNYK_BIN"
+                chmod +x "$SNYK_BIN"
+              fi
+              TEST_EXIT=0
+              "$SNYK_BIN" test --severity-threshold=high --file=src/requirements.txt || TEST_EXIT=$?
+              "$SNYK_BIN" monitor --file=src/requirements.txt || true
+              exit $TEST_EXIT
+            env:
+              SNYK_TOKEN: $(SNYK_TOKEN)
+            displayName: "Snyk SCA Dependency Security Gate (CLI)"
 
           - script: |
               echo "Injecting 3-point semantic version into UI assets..."
@@ -129,16 +139,20 @@ stages:
                 -f docker/Dockerfile .
             displayName: "Build Production Image ($(Build.BuildNumber))"
 
-          - task: SnykSecurityScan@1
-            displayName: "Snyk Container Vulnerability Gate"
-            inputs:
-              serviceConnectionEndpoint: $(snykServiceConnection)
-              testType: "container"
-              dockerImageName: "$(fullImageName):$(Build.BuildNumber)"
-              dockerfilePath: "docker/Dockerfile"
-              monitorWhen: "always"
-              failOnIssues: true
-              severityThreshold: "high"
+          - script: |
+              set -euo pipefail
+              SNYK_BIN="$(Agent.TempDirectory)/snyk-linux"
+              if [ ! -x "$SNYK_BIN" ]; then
+                curl -fsSL "https://downloads.snyk.io/cli/stable/snyk-linux" -o "$SNYK_BIN"
+                chmod +x "$SNYK_BIN"
+              fi
+              TEST_EXIT=0
+              "$SNYK_BIN" container test --severity-threshold=high "$(fullImageName):$(Build.BuildNumber)" --file=docker/Dockerfile || TEST_EXIT=$?
+              "$SNYK_BIN" container monitor "$(fullImageName):$(Build.BuildNumber)" --file=docker/Dockerfile || true
+              exit $TEST_EXIT
+            env:
+              SNYK_TOKEN: $(SNYK_TOKEN)
+            displayName: "Snyk Container Vulnerability Gate (CLI)"
 
           - task: PublishPipelineArtifact@1
             displayName: "Publish Kubernetes Manifests"
