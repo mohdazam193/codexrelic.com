@@ -343,6 +343,13 @@ body.fg-body::before {
   width: calc(100% - var(--fg-sidebar-w));
   display: flex;
   flex-direction: column;
+  padding-bottom: 48px; /* clear fixed .cve-ticker bar */
+}
+
+@media (max-width: 1024px) {
+  .fg-main {
+    padding-bottom: 114px; /* ticker (48px) sits above mobile nav (66px) */
+  }
 }
 
 /* Sticky Top Bar */
