@@ -80,8 +80,10 @@ stages:
       displayName: 'Setup QEMU for ARM64 builds'
 
     - script: |
-        echo "Injecting dynamic build version into HTML files..."
-        find src/public -type f -name "*.html" -exec sed -i "s/codexrelic.com v1.0.0/codexrelic.com v1.0.$(Build.BuildId)/g" {} +
+        BUILD_DATE=$(date -u +%d%b%y | tr '[:upper:]' '[:lower:]')
+        ARTIFACT_VERSION="1.0.${BUILD_DATE}"
+        echo "Injecting dynamic 3-point date version v${ARTIFACT_VERSION} into HTML files..."
+        find src/public -type f -name "*.html" -exec sed -i "s/codexrelic.com v1.0.0/codexrelic.com v${ARTIFACT_VERSION}/g" {} +
       displayName: 'Inject Build Version'
 
     - task: Docker@2

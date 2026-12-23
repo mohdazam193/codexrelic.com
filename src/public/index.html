@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#07151e">
+  <meta name="theme-color" content="#121214">
   <link rel="icon" type="image/png" href="assets/images/logo-dark.png">
   <title>Mohd Azam · SRE &amp; Platform Engineer</title>
   <meta name="description" content="Mohd Azam — Site Reliability Engineer &amp; Platform Engineer with 6+ years building production-grade infrastructure for enterprise SaaS. Specializing in Kubernetes, observability, and DevSecOps.">
   <meta name="keywords" content="SRE, Site Reliability Engineer, Platform Engineer, DevOps, Kubernetes, Terraform, Observability, Mohd Azam, codexrelic">
   <meta name="author" content="Mohd Azam">
   <link rel="canonical" href="https://codexrelic.com/">
-  
+
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://codexrelic.com/">
@@ -25,16 +25,14 @@
   <meta name="twitter:description" content="Site Reliability Engineer with 6+ years in multi-tenant SaaS. Building production-grade platforms on Kubernetes, Terraform, and cloud-native observability stacks.">
   <meta name="twitter:image" content="https://codexrelic.com/assets/images/logo-dark.png">
 
-          <script>
+  <script>
     (function(){
-      var t=localStorage.getItem('cr-theme')||
-        (window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
-      document.documentElement.setAttribute('data-theme',t);
+      var t = localStorage.getItem('cr-theme-v11') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
     })();
   </script>
 
-  <link rel="stylesheet" href="assets/css/style.css?v=codexrelic.com v1.0.0">
-
+  <link rel="stylesheet" href="assets/css/forge-v3.css?v=3.3.0">
 
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
@@ -63,474 +61,424 @@
   </script>
 </head>
 
-<body>
-<div class="layout">
+<body class="fg-body">
+<div class="fg-shell">
 
-  <!-- ═══ SIDEBAR ════════════════════════════════════ -->
-  <aside class="sidebar" aria-label="Main navigation">
-    <a class="sidebar-brand" href="index.html">
-      <img src="assets/images/logo-dark.png" style="height:24px;object-fit:contain" alt="Logo">
+  <!-- ═══ MOBILE HEADER ═══════════════════════════════ -->
+  <header class="fg-mobile-bar">
+    <a href="index.html" style="display:flex;align-items:center;text-decoration:none;">
+      <img src="assets/images/logo-dark.png" alt="codeXrelic logo" class="brand-logo" style="height:30px;width:auto;object-fit:contain;">
+    </a>
+    <button type="button" class="fg-icon-btn" id="fg-drawer-toggle" aria-label="Toggle navigation" aria-expanded="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </header>
+  <div class="fg-backdrop" id="fg-backdrop"></div>
+
+  <!-- ═══ FIXED 252PX SIDEBAR ═════════════════════════ -->
+  <aside class="fg-sidebar" aria-label="Main navigation">
+    <a class="fg-brand" href="index.html">
+      <img src="assets/images/logo-dark.png" alt="codeXrelic — Preserving the Digital Manuscript" class="brand-logo">
     </a>
 
-    <nav class="nav" role="navigation">
-      <span class="nav-group-label">Navigation</span>
-      <a href="index.html" class="nav-link active" aria-current="page">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <nav class="fg-nav" role="navigation">
+      <span class="fg-nav-label">Overview</span>
+      <a href="index.html" class="fg-nav-link active" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         Home
       </a>
-      <div class="nav-sep"></div>
-      <span class="nav-group-label">Identity</span>
-      <a href="about.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+
+      <span class="fg-nav-label">Identity</span>
+      <a href="about.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         About
       </a>
-      <a href="resume.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <a href="resume.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
         Resume
       </a>
-      <div class="nav-sep"></div>
-      <span class="nav-group-label">Engineering</span>
-      <a href="projects.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+
+      <span class="fg-nav-label">Engineering</span>
+      <a href="projects.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
         Projects
       </a>
-      <a href="blog.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <a href="blog.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         Blog
       </a>
-      <a href="daily-learnings.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
+      <a href="daily-learnings.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
         Daily Learnings
       </a>
-      <a href="tech-news.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16l-3-3z"/><path d="M12 8h6"/><path d="M12 12h6"/><path d="M12 16h6"/></svg>
+      <a href="tech-news.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16l-3-3z"/></svg>
         Tech News
       </a>
-      <a href="cve.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+
+      <span class="fg-nav-label">Security</span>
+      <a href="cve.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         High Priority CVE
       </a>
-      <a href="attack-matrix.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+      <a href="attack-matrix.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/></svg>
         Attack Matrix
       </a>
-      <div class="nav-sep"></div>
-      <span class="nav-group-label">Tools</span>
-      <a href="tools.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+
+      <span class="fg-nav-label">More</span>
+      <a href="tools.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         Tools
       </a>
-      <div class="nav-sep"></div>
-      <span class="nav-group-label">Leisure</span>
-      <a href="movies.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
+      <a href="movies.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2"/></svg>
         Movies
       </a>
-      <div class="nav-sep"></div>
-      <span class="nav-group-label">Community</span>
-      <a href="community.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <a href="community.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
         Community
       </a>
-      <a href="contact.html" class="nav-link">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      <a href="contact.html" class="fg-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
         Contact
       </a>
     </nav>
 
-    <div class="sidebar-footer">
-      <div class="sidebar-status">
-        <span class="status-dot" aria-hidden="true"></span>
-        Available · Hyderabad, IN
+    <div class="fg-sidebar-foot">
+      <div class="fg-status-pill">
+        <span class="fg-dot" aria-hidden="true"></span>
+        <span>Available · Hyderabad</span>
       </div>
-      <div class="sidebar-socials">
-        <a class="social-btn" href="https://linkedin.com/in/mohdazam193" target="_blank" rel="noopener" title="LinkedIn">in</a>
-        <a class="social-btn" href="https://github.com/mohdazam193" target="_blank" rel="noopener" title="GitHub">gh</a>
-        <a class="social-btn" href="contact.html" title="Contact">@</a>
+      <div class="fg-foot-row">
+        <a class="fg-icon-btn" href="https://linkedin.com/in/mohdazam193" target="_blank" rel="noopener" title="LinkedIn">in</a>
+        <a class="fg-icon-btn" href="https://github.com/mohdazam193" target="_blank" rel="noopener" title="GitHub">gh</a>
+        <a class="fg-icon-btn" href="contact.html" title="Contact">@</a>
+        <button class="fg-theme-btn" id="fg-theme-toggle" aria-label="Toggle colour theme">
+          <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/></svg>
+          <span class="toggle-label">Light</span>
+        </button>
       </div>
-      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle colour theme">
-        <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        <span class="toggle-label">Light mode</span>
-      </button>
     </div>
   </aside>
 
-  <!-- ═══ MAIN ════════════════════════════════════════ -->
-  <main class="main" id="main-content">
-    <div class="dashboard-layout">
-      <div class="content-wrap">
+  <!-- ═══ MAIN FLUID CANVAS ═══════════════════════════ -->
+  <main class="fg-main" id="main-content">
 
-        <!-- Premium Bento Dashboard -->
-      <section class="bento-grid reveal" aria-label="Command Center Dashboard">
-        
-        <!-- Panel 1: Identity (2x2) -->
-        <div class="bento-panel bento-identity">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">SYSTEM.IDENTITY</span>
-              <span class="bento-status status-green">ONLINE</span>
-            </div>
-            <h1 class="bento-title">Mohd Azam</h1>
-            <h2 class="bento-subtitle">Platform Engineer &amp; SRE</h2>
-            <p class="bento-desc">
-              Maintaining high-availability production architectures for enterprise SaaS. Specialist in observability platform engineering, toil elimination, and DevSecOps integrations.
-            </p>
-            <div class="bento-actions">
-              <a href="resume.html" class="btn btn-primary">View Resume</a>
-              <a href="contact.html" class="btn btn-outline">Initialize Contact</a>
-            </div>
+    <!-- Sticky Frosted Topbar -->
+    <header class="fg-topbar">
+      <div class="fg-breadcrumb">
+        <a href="index.html">codexrelic</a>
+        <span>/</span>
+        <strong>overview</strong>
+      </div>
+      <div class="fg-topbar-right">
+        <div class="fg-search-wrap">
+          <svg class="fg-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="fg-search" class="fg-search" placeholder="Search modules..." aria-label="Search modules">
+        </div>
+        <a href="resume.html" class="fg-btn fg-btn-primary">View Resume &rarr;</a>
+      </div>
+    </header>
+
+    <div class="fg-content">
+
+      <!-- Hero with ForgeUI Text Shimmer, Text Reveal & Security Identity Card -->
+      <section class="fg-hero fg-reveal" aria-label="Hero">
+        <div>
+          <span class="fg-shimmer">
+            <span class="fg-dot" aria-hidden="true"></span>
+            <span class="fg-shimmer-text">PRESERVING THE DIGITAL MANUSCRIPT · UI 3.0</span>
+          </span>
+
+          <h1 class="fg-hero-title fg-reveal fg-reveal-d1">
+            Reliable platforms.<br>
+            Engineered with <span>precision</span>.
+          </h1>
+
+          <p class="fg-hero-sub fg-reveal fg-reveal-d2">
+            I’m <strong>Mohd Azam</strong> — a Site Reliability &amp; Platform Engineer with 6+ years building high-availability Kubernetes platforms, automated DevSecOps pipelines, and cloud-native observability for enterprise SaaS.
+          </p>
+
+          <div class="fg-hero-actions fg-reveal fg-reveal-d3">
+            <a href="projects.html" class="fg-btn fg-btn-primary fg-btn-lg">Explore Architecture &rarr;</a>
+            <a href="contact.html" class="fg-btn fg-btn-lg">Initialize Contact</a>
           </div>
         </div>
 
-        <!-- Panel 2: Projects (2x1) -->
-        <a href="projects.html" class="bento-panel bento-projects">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">ACTIVE.DEPLOYMENTS</span>
-              <span class="bento-status status-amber">SYNCING</span>
+        <!-- ForgeUI Security Identity Card -->
+        <aside class="fg-sec-card fg-reveal fg-reveal-d2" aria-label="Platform Identity Stats">
+          <div class="fg-sec-head">
+            <span>platform.identity</span>
+            <span class="fg-badge fg-badge-green">Verified</span>
+          </div>
+          <div class="fg-sec-grid">
+            <div class="fg-sec-stat">
+              <div class="fg-sec-val">99.998%</div>
+              <div class="fg-sec-lbl">Uptime SLO</div>
             </div>
-            <h3 class="bento-card-title">CodexRelic Architecture v2</h3>
-            <p class="bento-card-desc">
-              Migrating core services to a Kubernetes cluster provisioned via Terraform.
-            </p>
-            <div class="bento-tags">
-              <span class="bento-tag">Kubernetes</span>
+            <div class="fg-sec-stat">
+              <div class="fg-sec-val">4 / 4</div>
+              <div class="fg-sec-lbl">TLS Namespaces</div>
+            </div>
+            <div class="fg-sec-stat">
+              <div class="fg-sec-val" id="kpi-cve-count">Live</div>
+              <div class="fg-sec-lbl">Priority CVEs</div>
+            </div>
+            <div class="fg-sec-stat">
+              <div class="fg-sec-val">6+ Yrs</div>
+              <div class="fg-sec-lbl">SaaS SRE</div>
             </div>
           </div>
+        </aside>
+      </section>
+
+      <!-- ForgeUI Animated Tabs -->
+      <div class="fg-tabs-row">
+        <div class="fg-tabs" role="tablist" aria-label="Filter modules">
+          <span class="fg-tab-indicator" aria-hidden="true"></span>
+          <button type="button" class="fg-tab active" data-fg-filter="all">All</button>
+          <button type="button" class="fg-tab" data-fg-filter="platform">Platform</button>
+          <button type="button" class="fg-tab" data-fg-filter="security">Security</button>
+          <button type="button" class="fg-tab" data-fg-filter="engineering">Engineering</button>
+          <button type="button" class="fg-tab" data-fg-filter="tools">Tools</button>
+          <button type="button" class="fg-tab" data-fg-filter="identity">Identity</button>
+        </div>
+        <span class="fg-meta-count" id="fg-visible-count">9 modules</span>
+      </div>
+
+      <!-- ForgeUI Spotlight Bento Grid -->
+      <section class="fg-grid" aria-label="Modules">
+
+        <!-- Attack Matrix with Animated Bot-Detection Radar -->
+        <a href="attack-matrix.html" class="fg-card" data-fg-cat="security" data-fg-text="attack matrix bot detection radar threat shield auto ban soc security">
+          <div class="fg-card-top">
+            <span class="fg-badge fg-badge-teal">Live SOC</span>
+            <span class="fg-badge fg-badge-green">Auto-Ban</span>
+          </div>
+          <div class="fg-radar-box">
+            <div class="fg-radar" aria-hidden="true">
+              <div class="fg-radar-sweep"></div>
+              <span class="fg-blip" style="top:22px;left:52px;"></span>
+              <span class="fg-blip" style="top:54px;left:24px;opacity:0.65;"></span>
+            </div>
+            <div style="text-align:right;font-family:var(--fg-font-mono);font-size:0.72rem;color:var(--fg-text-2);">
+              <div style="color:var(--fg-text);font-weight:600;">Radar Active</div>
+              <div>3 hits &rarr; 48h ban</div>
+              <div>Repeat &rarr; permanent</div>
+            </div>
+          </div>
+          <h3 class="fg-card-title">Real-Time Attack Matrix</h3>
+          <p class="fg-card-desc">Live visibility into inbound attack vectors, targeted endpoints, and automated ban enforcement.</p>
+          <div class="fg-card-foot"><span>Security</span><span class="fg-card-arrow">Open &rarr;</span></div>
         </a>
 
-        <!-- Panel 3: Blog (1x1) -->
-        <a href="blog.html" class="bento-panel bento-blog">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">KNOWLEDGE.BASE</span>
-            </div>
-            <h3 class="bento-card-title">Distributed Systems</h3>
-            <p class="bento-card-desc">Latest notes on highly available architecture design.</p>
+        <!-- Automated TLS Lifecycle -->
+        <a href="projects.html#ssl-automation" class="fg-card" id="ssl-tracker" data-fg-cat="platform" data-fg-text="ssl tls cert-manager acme lets encrypt rotation kubernetes platform">
+          <div class="fg-card-top">
+            <span class="fg-badge fg-badge-green">4/4 Ready</span>
+            <span class="fg-meta-count" id="ssl-last-check">daily audit</span>
           </div>
+          <h3 class="fg-card-title">Automated TLS Lifecycle</h3>
+          <p class="fg-card-desc">Zero-cost Let's Encrypt E6 rotation via in-cluster cert-manager and daily Azure DevOps checks.</p>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-family:var(--fg-font-mono);font-size:0.68rem;color:var(--fg-muted);margin-bottom:6px;">
+              <span>90-Day ACME Cycle</span>
+              <span id="ssl-next-renew-text">calculating...</span>
+            </div>
+            <div class="fg-progress"><div class="fg-progress-fill" id="ssl-progress-fill" style="width:72%;"></div></div>
+          </div>
+          <div class="fg-card-foot"><span>TLS 1.3 · HTTP-01</span><span class="fg-card-arrow">Spec &rarr;</span></div>
         </a>
 
-        <!-- Panel 4: Cinema (1x1) -->
-        <a href="movies.html" class="bento-panel bento-cinema">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">DB.CINEMA</span>
-            </div>
-            <h3 class="bento-card-title">Sci-Fi &amp; Philosophy</h3>
-            <p class="bento-card-desc">Curated catalog of favorite cinematic experiences.</p>
+        <!-- Architecture v2 -->
+        <a href="projects.html" class="fg-card" data-fg-cat="platform" data-fg-text="codexrelic architecture k3s kubernetes terraform azure devops snyk platform">
+          <div class="fg-card-top">
+            <span class="fg-badge fg-badge-teal">Platform</span>
+            <span class="fg-meta-count">OCI · K3s</span>
           </div>
+          <h3 class="fg-card-title">CodexRelic Architecture v2</h3>
+          <p class="fg-card-desc">Multi-environment K3s cluster provisioned via Terraform with automated CI/CD, scheduled dependency upgrades, and Snyk gates.</p>
+          <div class="fg-card-foot"><span>Kubernetes · Terraform</span><span class="fg-card-arrow">Explore &rarr;</span></div>
         </a>
 
-        <!-- Panel 5: Automated Zero-Cost SSL Lifecycle Tracker (4x1) -->
-        <div class="bento-panel bento-ssl" id="ssl-tracker">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">K8S.CERT_MANAGER &bull; ZERO-COST SSL LIFECYCLE</span>
-              <span class="bento-status status-green" id="ssl-status-badge">AUTO-RENEW ACTIVE</span>
-            </div>
-            
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:var(--sp-2);">
-              <div>
-                <h3 class="bento-card-title" style="margin-bottom:2px; font-size:1.15rem;">Automated Kubernetes TLS Rotation</h3>
-                <p class="bento-card-desc" style="margin-bottom:0; font-size:0.8rem;">
-                  Let's Encrypt ACME automated issuance via in-cluster <code>cert-manager</code> &amp; daily CI/CD health verification.
-                </p>
-              </div>
-              <a href="projects.html#ssl-automation" class="btn btn-outline btn-sm" style="font-size:0.75rem; padding:4px 10px;">
-                View SRE Spec &rarr;
-              </a>
-            </div>
-
-            <!-- 4-Metric Telemetry Cards -->
-            <div class="ssl-tracker-grid">
-              <div class="ssl-tracker-item">
-                <span class="ssl-item-label">Last Audit Run</span>
-                <span class="ssl-item-val" id="ssl-last-check">Daily @ 00:00 UTC</span>
-                <span class="ssl-item-sub">Azure DevOps Pipeline</span>
-              </div>
-
-              <div class="ssl-tracker-item">
-                <span class="ssl-item-label">Certificate Health</span>
-                <span class="ssl-item-val" style="color:var(--c-green);">&bull; 4/4 Namespaces OK</span>
-                <span class="ssl-item-sub">prod &bull; stage &bull; uat &bull; observe</span>
-              </div>
-
-              <div class="ssl-tracker-item">
-                <span class="ssl-item-label">Auto-Renew Window</span>
-                <span class="ssl-item-val" id="ssl-renew-trigger">&le; 30 Days Remaining</span>
-                <span class="ssl-item-sub">Short 90-Day ACME Cycle</span>
-              </div>
-
-              <div class="ssl-tracker-item">
-                <span class="ssl-item-label">Issuer &amp; Cipher</span>
-                <span class="ssl-item-val">Let's Encrypt E6</span>
-                <span class="ssl-item-sub">TLS 1.3 &bull; RSA 2048 &bull; HTTP-01</span>
-              </div>
-            </div>
-
-            <!-- Progress countdown bar -->
-            <div class="ssl-progress-wrap">
-              <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.7rem; color:var(--c-text-muted); flex-wrap:wrap; gap:4px;">
-                <span>Current Status: <strong style="color:var(--c-green);">100% Valid &amp; Ready</strong></span>
-                <span id="ssl-next-renew-text">Next Auto-Rotation Window: in ~38 Days</span>
-              </div>
-              <div class="ssl-progress-bar">
-                <div class="ssl-progress-fill" id="ssl-progress-fill" style="width: 72%;"></div>
-              </div>
-            </div>
-
+        <!-- High Priority CVE -->
+        <a href="cve.html" class="fg-card" data-fg-cat="security" data-fg-text="cve kev vulnerability critical security rapid7 cisa">
+          <div class="fg-card-top">
+            <span class="fg-badge fg-badge-red">CISA KEV</span>
+            <span class="fg-meta-count">live intel</span>
           </div>
-        </div>
+          <h3 class="fg-card-title">High Priority CVE</h3>
+          <p class="fg-card-desc">Actively exploited vulnerabilities and critical security advisories tracked continuously.</p>
+          <div class="fg-card-foot"><span>Security Intel</span><span class="fg-card-arrow">Inspect &rarr;</span></div>
+        </a>
 
-        <!-- Panel 6: High Priority CVE (4x1) -->
-        <div class="bento-panel bento-cve" id="home-cve-panel">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">SECURITY.HIGH_PRIORITY_CVE &bull; LIVE INTEL</span>
-              <span class="bento-status status-red" id="home-cve-badge">LIVE INTEL</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:var(--sp-2); margin-bottom:var(--sp-2);">
-              <div>
-                <h3 class="bento-card-title" style="margin-bottom:2px; font-size:1.15rem;">High Priority CVE</h3>
-                <p class="bento-card-desc" style="margin-bottom:0; font-size:0.8rem;">
-                  Actively exploited vulnerabilities (CISA KEV) &amp; Critical advisories tracked in real time.
-                </p>
-              </div>
-              <a href="cve.html" class="btn btn-outline btn-sm" style="font-size:0.75rem; padding:4px 10px;">
-                View High Priority CVE &rarr;
-              </a>
-            </div>
-            <div class="cve-home-list" id="home-cve-list">
-              <div class="cve-home-row">
-                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--c-text-muted);">Syncing priority CVE feed...</span>
-              </div>
-            </div>
+        <!-- Engineering Blog -->
+        <a href="blog.html" class="fg-card" data-fg-cat="engineering" data-fg-text="blog iis vulnerability patch guide distributed systems engineering">
+          <div class="fg-card-top">
+            <span class="fg-badge">Blog</span>
+            <span class="fg-meta-count">dispatches</span>
           </div>
-        </div>
+          <h3 class="fg-card-title">Engineering Blog</h3>
+          <p class="fg-card-desc">In-depth guides on IIS patching, distributed reliability, and production platform engineering.</p>
+          <div class="fg-card-foot"><span>Engineering</span><span class="fg-card-arrow">Read &rarr;</span></div>
+        </a>
 
-        <!-- Panel 7: Terminal (4x1) -->
-        <div class="bento-panel bento-terminal">
-          <div class="bento-panel-inner">
-            <div class="bento-header">
-              <span class="bento-label">SYSTEM.OBSERVABILITY</span>
-              <span class="bento-status status-green">HEALTHY</span>
-            </div>
-            <div class="terminal-output">
-              <div class="term-line"><span class="term-time">[00:00:02]</span> <span class="term-info">AUDIT</span> cert-manager: Daily SSL scan completed. 4/4 namespaces READY=True.</div>
-              <div class="term-line"><span class="term-time">[14:02:45]</span> <span class="term-info">INFO</span> core-router: Traffic successfully routed to Ingress Gateway.</div>
-              <div class="term-line"><span class="term-time">[14:02:46]</span> <span class="term-info">INFO</span> telemetry-agent: SLO tracking active. Current uptime: 99.998%.</div>
-              <div class="term-line"><span class="term-time">[14:03:01]</span> <span class="term-info">INFO</span> tls-engine: Auto-rotation trigger armed for short-expiry threshold.<span class="term-cursor"></span></div>
-            </div>
+        <!-- Daily Learnings -->
+        <a href="daily-learnings.html" class="fg-card" data-fg-cat="engineering" data-fg-text="daily learnings azure ad sso entra spa notes">
+          <div class="fg-card-top">
+            <span class="fg-badge fg-badge-amber">Journal</span>
+            <span class="fg-meta-count">daily log</span>
           </div>
-        </div>
+          <h3 class="fg-card-title">Daily Learnings</h3>
+          <p class="fg-card-desc">Focused notes from daily cloud work — Azure AD SSO for SPAs, IAM, and automation patterns.</p>
+          <div class="fg-card-foot"><span>Engineering</span><span class="fg-card-arrow">Browse &rarr;</span></div>
+        </a>
+
+        <!-- Tech News -->
+        <a href="tech-news.html" class="fg-card" data-fg-cat="engineering" data-fg-text="tech news feed cloud kubernetes security updates">
+          <div class="fg-card-top">
+            <span class="fg-badge">News</span>
+            <span class="fg-meta-count">curated</span>
+          </div>
+          <h3 class="fg-card-title">Tech News</h3>
+          <p class="fg-card-desc">Curated signals across cloud-native infrastructure, DevOps, and cybersecurity.</p>
+          <div class="fg-card-foot"><span>Engineering</span><span class="fg-card-arrow">Open &rarr;</span></div>
+        </a>
+
+        <!-- Certificate & Dev Tools -->
+        <a href="tools.html" class="fg-card" data-fg-cat="tools" data-fg-text="tools certificate csr tls decoder openssl utilities">
+          <div class="fg-card-top">
+            <span class="fg-badge fg-badge-green">Client-Side</span>
+            <span class="fg-meta-count">utilities</span>
+          </div>
+          <h3 class="fg-card-title">Certificate &amp; Dev Tools</h3>
+          <p class="fg-card-desc">Browser-based TLS inspection, CSR decoding, and everyday DevOps helper tools.</p>
+          <div class="fg-card-foot"><span>Utilities</span><span class="fg-card-arrow">Launch &rarr;</span></div>
+        </a>
+
+        <!-- About & Resume -->
+        <a href="about.html" class="fg-card" data-fg-cat="identity" data-fg-text="about mohd azam resume experience hyderabad sre">
+          <div class="fg-card-top">
+            <span class="fg-badge">Identity</span>
+            <span class="fg-meta-count">HYD · IN</span>
+          </div>
+          <h3 class="fg-card-title">About Mohd Azam</h3>
+          <p class="fg-card-desc">From frontline EA/Amazon command centers to enterprise multi-cloud SaaS SRE.</p>
+          <div class="fg-card-foot"><span>Identity</span><span class="fg-card-arrow">Read story &rarr;</span></div>
+        </a>
 
       </section>
-      </div>
 
-    <!-- ═══ RIGHT SIDEBAR (BIFURCATION) ══════════════════ -->
-    <aside class="right-sidebar">
-      <!-- ═══ LIVE VM STATS WIDGET ════════════════════════ -->
-      <div id="vm-stats-widget" class="vm-stats-widget" aria-label="Live VM Statistics">
-        <div class="vm-widget-header">
-          <span class="vm-widget-title">htop - Live VM</span>
-      <div class="htop-history-tabs" style="display:flex;gap:4px;margin-right:auto;margin-left:12px;">
-        <button class="htop-tab active">Live</button>
-      </div>
-          <span class="bento-status status-green" id="vm-connection-status">WS CON</span>
+      <!-- ForgeUI Notification Panel (Live CVE Wire) -->
+      <section class="fg-panel" aria-label="Live CVE Advisories">
+        <div class="fg-panel-head">
+          <h2><span class="fg-dot" style="background:var(--fg-red);box-shadow:0 0 0 3px var(--fg-red-soft);"></span>Priority CVE Notifications</h2>
+          <a href="cve.html">View all advisories &rarr;</a>
         </div>
-        <div class="vm-widget-body">
-          <div id="vm-cpu-container" class="vm-stat-section">
-            <!-- CPU bars will be injected here -->
+        <div id="home-cve-list">
+          <div class="fg-notif">
+            <span class="fg-notif-date">Syncing live advisory feed...</span>
           </div>
-          <div class="vm-stat-section">
-            <div class="vm-stat-row">
-              <span class="vm-stat-label">Mem[</span>
-              <div class="vm-bar-track">
-                <div id="vm-mem-bar" class="vm-bar-fill" style="width:0%; background:var(--c-accent)"></div>
-              </div>
-              <span id="vm-mem-text" class="vm-stat-value">0G/0G]</span>
-            </div>
-            <div class="vm-stat-row">
-              <span class="vm-stat-label">Swp[</span>
-              <div class="vm-bar-track">
-                <div id="vm-swp-bar" class="vm-bar-fill" style="width:0%; background:var(--c-red)"></div>
-              </div>
-              <span id="vm-swp-text" class="vm-stat-value">0K/0K]</span>
-            </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Bottom Live Node Telemetry Bar -->
+    <section class="fg-node-bar" aria-label="Live Server Telemetry">
+      <div id="vm-stats-widget" class="vm-stats-widget">
+        <div class="fg-node-inner">
+          <div class="fg-node-status">
+            <span class="fg-dot" aria-hidden="true"></span>
+            <span id="vm-connection-status">LIVE NODE</span>
           </div>
-          <div class="vm-stat-text-group">
-            <div class="vm-stat-text-row">
-              <span class="vm-text-label">Tasks:</span>
-              <span id="vm-tasks-text" class="vm-text-val">0, 0 running</span>
-            </div>
-            <div class="vm-stat-text-row">
-              <span class="vm-text-label">Load average:</span>
-              <span id="vm-load-text" class="vm-text-val">0.00 0.00 0.00</span>
-            </div>
-            <div class="vm-stat-text-row">
-              <span class="vm-text-label">Uptime:</span>
-              <span id="vm-uptime-text" class="vm-text-val">0 days, 00:00:00</span>
-            </div>
+          <div class="fg-node-metrics">
+            <span id="vm-cpu-container">CPU: <strong>—</strong></span>
+            <span>Mem: <strong id="vm-mem-text">0G/0G</strong></span>
+            <span>Swp: <strong id="vm-swp-text">0K/0K</strong></span>
+            <span>Tasks: <strong id="vm-tasks-text">0</strong></span>
+            <span>Load: <strong id="vm-load-text">0.00 0.00 0.00</strong></span>
+            <span>Uptime: <strong id="vm-uptime-text">0d 00:00:00</strong></span>
+            <span style="display:none"><span id="vm-mem-bar"></span><span id="vm-swp-bar"></span></span>
           </div>
         </div>
       </div>
-    </aside>
-  </div>
+    </section>
 
-  <!-- Footer (Full Width) -->
-  <footer class="page-footer">
-    <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
-      <span class="latex-badge">
-        <img src="assets/images/logo-dark.png" style="display:inline;margin-right:4px;vertical-align:middle" alt="Sigil">
-        codexrelic.com v1.0.0 &copy; 2026 All Rights Reserved
-      </span>
-      <span style="color:var(--c-text-muted);font-size:0.75rem">Powered by static Nginx &amp; K8s</span>
-    </div>
-    <div class="footer-links">
-      <a href="resume.html">Resume</a>
-      <a href="blog.html">Blog</a>
-      <a href="movies.html">Movies</a>
-      <a href="admin/login.html" style="color:var(--c-accent)">Admin</a>
-    </div>
-  </footer>
+    <footer class="fg-footer">
+      <span>&copy; 2026 Mohd Azam &middot; <span class="fg-version">codexrelic.com v1.0.0</span></span>
+      <div class="fg-footer-links">
+        <a href="resume.html">Resume</a>
+        <a href="blog.html">Blog</a>
+        <a href="cve.html">CVE Intel</a>
+        <a href="attack-matrix.html">Attack Matrix</a>
+        <a href="movies.html">Movies</a>
+        <a href="community.html">Community</a>
+        <a href="contact.html">Contact</a>
+        <a href="admin/login.html" style="color:var(--fg-accent);">Admin</a>
+      </div>
+    </footer>
 
   </main>
 
-
-
-  <!-- ═══ MOBILE NAV ══════════════════════════════════ -->
-  <nav class="mobile-nav" aria-label="Mobile navigation">
-    <div class="mobile-nav-items">
-      <a href="index.html" class="mobile-nav-item active" aria-current="page">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        Home
-      </a>
-      <a href="about.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        About
-      </a>
-      <a href="resume.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        Resume
-      </a>
-      <a href="projects.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        Projects
-      </a>
-      <a href="blog.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-        Blog
-      </a>
-      <a href="daily-learnings.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
-        Daily
-      </a>
-      <a href="tech-news.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16l-3-3z"/><path d="M12 8h6"/><path d="M12 12h6"/><path d="M12 16h6"/></svg>
-        News
-      </a>
-      <a href="cve.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        CVE
-      </a>
-      <a href="attack-matrix.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
-        Matrix
-      </a>
-      <a href="tools.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        Tools
-      </a>
-      <a href="movies.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
-        Movies
-      </a>
-      <a href="community.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        Community
-      </a>
-      <a href="contact.html" class="mobile-nav-item">
-        <svg class="mobile-nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-        Contact
-      </a>
-    </div>
-  </nav>
-
 </div>
-<script src="assets/js/main.js?v=codexrelic.com v1.0.0"></script>
+<script src="assets/js/main.js?v=3.0.0"></script>
+<script src="assets/js/forge-v3.js?v=3.3.0"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    // Dynamic SSL audit time calculation
     const lastCheckEl = document.getElementById('ssl-last-check');
     const nextRenewEl = document.getElementById('ssl-next-renew-text');
     const fillEl = document.getElementById('ssl-progress-fill');
 
     function updateSSLTelemetry() {
       const now = new Date();
-      // Most recent 00:00 UTC
       const lastMidnightUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0));
       const hoursAgo = Math.floor((now - lastMidnightUTC) / (1000 * 60 * 60));
-      
-      if (lastCheckEl) {
-        if (hoursAgo === 0) {
-          lastCheckEl.textContent = 'Today (Just now)';
-        } else {
-          lastCheckEl.textContent = `Today (${hoursAgo}h ago)`;
-        }
-      }
+      if (lastCheckEl) lastCheckEl.textContent = hoursAgo === 0 ? 'just now' : `${hoursAgo}h ago`;
 
-      // Auto-rotation window: 90 day cycle, auto-rotates at 30 days remaining (60 days elapsed)
-      // Let's calculate days remaining in current cycle
       const cycleStart = new Date('2026-08-20T00:00:00Z');
       const diffDays = Math.floor((now - cycleStart) / (1000 * 60 * 60 * 24)) % 60;
       const daysUntilRenew = Math.max(1, 60 - diffDays);
       const percentLeft = Math.round(((60 - diffDays) / 60) * 100);
-
-      if (nextRenewEl) {
-        nextRenewEl.textContent = `Next Auto-Rotation: in ~${daysUntilRenew} Days`;
-      }
-      if (fillEl) {
-        fillEl.style.width = `${Math.min(100, Math.max(15, percentLeft))}%`;
-      }
+      if (nextRenewEl) nextRenewEl.textContent = `~${daysUntilRenew}d left`;
+      if (fillEl) fillEl.style.width = `${Math.min(100, Math.max(15, percentLeft))}%`;
     }
 
     updateSSLTelemetry();
     setInterval(updateSSLTelemetry, 60000);
 
-    // Populate top 3 highest-priority CVEs in home dashboard
     const homeCveList = document.getElementById('home-cve-list');
-    const homeCveBadge = document.getElementById('home-cve-badge');
+    const kpiCveCount = document.getElementById('kpi-cve-count');
     if (homeCveList) {
       const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       fetch('/api/cves')
         .then(r => r.json())
         .then(data => {
-          const items = (data.cves || []).slice(0, 3);
-          if (homeCveBadge && data.stats && data.stats.critical_count) {
-            homeCveBadge.textContent = `${data.stats.critical_count} CRITICAL`;
-          }
+          const all = data.cves || [];
+          const items = all.slice(0, 4);
+          if (kpiCveCount) kpiCveCount.textContent = String(all.length || 'Live');
           if (items.length === 0) {
-            homeCveList.innerHTML = '<div class="cve-home-row"><span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--c-text-muted);">No high-priority advisories loaded yet.</span></div>';
+            homeCveList.innerHTML = '<div class="fg-notif"><span class="fg-notif-date">No high-priority advisories loaded yet.</span></div>';
             return;
           }
           homeCveList.innerHTML = items.map(item => {
-            const sevCls = item.severity === 'CRITICAL' ? 'cve-badge-critical' : 'cve-badge-high';
-            const kevTag = item.actively_exploited ? '<span class="cve-badge cve-badge-kev">KEV</span>' : '';
+            const sevCls = item.severity === 'CRITICAL' ? 'fg-badge-red' : 'fg-badge-amber';
+            const kev = item.actively_exploited ? '<span class="fg-badge fg-badge-teal">KEV</span>' : '';
             return `
-              <a href="cve.html" class="cve-home-row">
-                <div class="cve-home-row-left">
-                  <span class="cve-id-pill" style="font-size:0.72rem;padding:1px 7px;">${esc(item.id)}</span>
-                  <span class="cve-badge ${sevCls}">${esc(item.severity)}</span>
-                  ${kevTag}
-                  <span class="cve-home-title">${esc(item.title)}</span>
+              <a href="cve.html" class="fg-notif">
+                <div class="fg-notif-left">
+                  <span class="fg-badge ${sevCls}">${esc(item.id)}</span>
+                  ${kev}
+                  <span class="fg-notif-title">${esc(item.title)}</span>
                 </div>
-                <span class="cve-home-date">${esc(item.date_added || '')}</span>
+                <span class="fg-notif-date">${esc(item.date_added || '')}</span>
               </a>
             `;
           }).join('');
         })
         .catch(() => {
-          homeCveList.innerHTML = '<div class="cve-home-row"><span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--c-text-muted);">Open High Priority CVE for latest threat advisories.</span></div>';
+          homeCveList.innerHTML = '<div class="fg-notif"><span class="fg-notif-date">Open High Priority CVE for the latest threat advisories.</span></div>';
         });
     }
   });

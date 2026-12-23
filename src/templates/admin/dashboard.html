@@ -4,7 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Console Dashboard — codexrelic.com</title>
+  <script>
+    (function(){
+      var t = localStorage.getItem('cr-theme-v11') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
   <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/forge-v3.css?v=3.3.0">
   <style>
     .dashboard-grid {
       display: grid;
@@ -240,8 +247,16 @@
               <label class="form-label">Drop your resume.pdf or resume.tex file here</label>
               <input class="form-input" type="file" id="resume-file-input" accept=".tex,.pdf" required style="background:var(--c-surface)">
             </div>
-            <button class="btn btn-primary" type="submit" style="margin-top:var(--sp-5)">Overwrite Resume Source</button>
+            <button class="btn btn-primary" type="submit" style="margin-top:var(--sp-5)">Upload &amp; Auto-Publish Resume</button>
           </form>
+
+          <div id="resume-parsed-wrap" style="margin-top:var(--sp-6);display:none;">
+            <div class="form-group">
+              <label class="form-label">Parsed Resume JSON (live on resume.html — edit &amp; save to refine)</label>
+              <textarea class="form-textarea" id="resume-parsed-json" rows="12" style="font-family:var(--font-mono);font-size:0.78rem;"></textarea>
+            </div>
+            <button class="btn btn-outline btn-sm" type="button" onclick="saveResumeJson()" style="margin-top:var(--sp-3)">Save Published Resume Data</button>
+          </div>
         </div>
       </div>
 
@@ -308,8 +323,16 @@
       });
       const result = await res.json();
       if (res.ok) {
-        alert(result.message || 'LaTeX file updated!');
+        alert(result.message || 'Resume updated!');
         fileInput.value = '';
+        if (result.parsed) {
+          const wrap = document.getElementById('resume-parsed-wrap');
+          const box = document.getElementById('resume-parsed-json');
+          if (wrap && box) {
+            box.value = JSON.stringify(result.parsed, null, 2);
+            wrap.style.display = 'block';
+          }
+        }
       } else {
         throw new Error(result.detail || 'Upload failed');
       }
@@ -317,7 +340,25 @@
       alert('FILESYSTEM ERROR: ' + err.message);
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Overwrite Resume Source';
+      submitBtn.textContent = 'Upload & Auto-Publish Resume';
+    }
+  }
+
+  async function saveResumeJson() {
+    const box = document.getElementById('resume-parsed-json');
+    if (!box) return;
+    try {
+      const payload = JSON.parse(box.value);
+      const res = await fetch('/api/admin/resume/data', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.detail || 'Failed to save');
+      alert(result.message || 'Published resume updated!');
+    } catch (err) {
+      alert('SAVE ERROR: ' + err.message);
     }
   }
 </script>
