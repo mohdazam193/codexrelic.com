@@ -3,172 +3,323 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#07151e">
+  <meta name="theme-color" content="#121214">
   <link rel="icon" type="image/png" href="../assets/images/logo-dark.png">
   <title>Automated Vulnerability Remediation POC — codexrelic.com</title>
-  <meta name="description" content="Guardrail-protected automated vulnerability management POC for codexrelic.com: OSV & CISA KEV stack filtering, auto-branching, UAT smoke checks, and Azure DevOps PR promotion.">
+  <meta name="description" content="Guardrail-protected automated vulnerability management POC for codexrelic.com: OSV &amp; CISA KEV stack filtering, auto-branching, UAT smoke checks, and Azure DevOps PR promotion.">
+  <script>
+    (function(){
+      var t = localStorage.getItem('cr-theme-v11') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
   <link rel="stylesheet" href="../assets/css/style.css?v=codexrelic.com v1.0.0">
+  <link rel="stylesheet" href="../assets/css/forge-v3.css?v=3.3.0">
   <style>
-    .poc-wrap { max-width: 960px; display: flex; flex-direction: column; gap: var(--sp-6); }
+    .poc-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .poc-hero {
+      background: var(--fg-card);
+      border: 1px solid var(--fg-border);
+      border-radius: 14px;
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .poc-hero-title {
+      font-size: clamp(1.7rem, 3vw, 2.3rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--fg-text);
+      margin: 0;
+    }
+    .poc-hero-desc {
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: var(--fg-text-2);
+      max-width: 78ch;
+      margin: 0;
+    }
     .poc-card {
-      background: var(--c-card);
-      border: 1px solid var(--c-border);
-      border-radius: var(--r-md);
-      padding: var(--sp-6);
+      background: var(--fg-card);
+      border: 1px solid var(--fg-border);
+      border-radius: 12px;
+      padding: 24px 26px;
+    }
+    .poc-card h2 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--fg-text);
+      margin: 0 0 14px;
     }
     .poc-svg-box {
-      background: var(--c-surface);
-      border: 1px solid var(--c-border);
-      border-radius: var(--r-sm);
-      padding: var(--sp-4);
+      background: var(--fg-bg-subtle);
+      border: 1px solid var(--fg-border);
+      border-radius: 10px;
+      padding: 18px;
       overflow-x: auto;
     }
     .poc-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: var(--sp-4);
-      margin-top: var(--sp-4);
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
     }
     .poc-item {
-      background: var(--c-surface);
-      border: 1px solid var(--c-border);
-      border-radius: var(--r-sm);
-      padding: var(--sp-4);
+      background: var(--fg-bg-subtle);
+      border: 1px solid var(--fg-border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      overflow-wrap: anywhere;
     }
-    .poc-item strong { display: block; color: var(--c-accent); font-family: var(--font-mono); font-size: 0.78rem; margin-bottom: 6px; }
-    .poc-pre {
-      background: var(--c-bg);
-      border: 1px solid var(--c-border);
-      border-radius: var(--r-sm);
-      padding: var(--sp-4);
-      overflow-x: auto;
-      font-family: var(--font-mono);
+    .poc-item strong {
+      display: block;
+      color: var(--fg-accent);
+      font-family: var(--fg-font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+    .poc-item code {
+      font-family: var(--fg-font-mono);
       font-size: 0.78rem;
-      line-height: 1.65;
-      color: var(--c-text-secondary);
+      color: var(--fg-text-2);
     }
-    .poc-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    .poc-table th, .poc-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--c-border); }
-    .poc-table th { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; color: var(--c-text-muted); }
+    .poc-pre {
+      background: var(--fg-bg);
+      border: 1px solid var(--fg-border);
+      border-radius: 8px;
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: var(--fg-font-mono);
+      font-size: 0.8rem;
+      line-height: 1.7;
+      color: var(--fg-text-2);
+      margin: 0;
+    }
+    .poc-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .poc-table th, .poc-table td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--fg-border);
+      vertical-align: top;
+    }
+    .poc-table tr:last-child td { border-bottom: none; }
+    .poc-table th {
+      font-family: var(--fg-font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--fg-muted);
+    }
+    .poc-table td:first-child {
+      font-weight: 600;
+      color: var(--fg-text);
+      white-space: nowrap;
+      width: 190px;
+    }
+    .poc-table code {
+      font-family: var(--fg-font-mono);
+      font-size: 0.82em;
+      color: var(--fg-accent);
+    }
   </style>
 </head>
-<body>
+<body class="fg-body">
 <div class="layout">
-  <aside class="sidebar" aria-label="Main navigation">
-    <a class="sidebar-brand" href="../index.html">
-      <img src="../assets/images/logo-dark.png" style="height:24px;object-fit:contain" alt="Logo">
+  <!-- ═══ MOBILE HEADER ═══════════════════════════════ -->
+  <header class="fg-mobile-bar">
+    <a href="../index.html" style="display:flex;align-items:center;text-decoration:none;">
+      <img src="../assets/images/logo-dark.png" alt="codeXrelic logo" class="brand-logo" style="height:30px;width:auto;object-fit:contain;">
     </a>
-    <nav class="nav" role="navigation">
-      <span class="nav-group-label">Navigation</span>
-      <a href="../index.html" class="nav-link">Home</a>
-      <a href="../projects.html" class="nav-link active">Projects</a>
-      <a href="../cve.html" class="nav-link">High Priority CVE</a>
-      <a href="../attack-matrix.html" class="nav-link">Attack Matrix</a>
-      <a href="../contact.html" class="nav-link">Contact</a>
+    <button type="button" class="fg-icon-btn" id="fg-drawer-toggle" aria-label="Toggle navigation" aria-expanded="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </header>
+  <div class="fg-backdrop" id="fg-backdrop"></div>
+
+  <!-- ═══ FIXED 252PX SIDEBAR ═════════════════════════ -->
+  <aside class="fg-sidebar" aria-label="Main navigation">
+    <a class="fg-brand" href="../index.html">
+      <img src="../assets/images/logo-dark.png" alt="codeXrelic — Preserving the Digital Manuscript" class="brand-logo">
+    </a>
+
+    <nav class="fg-nav" role="navigation">
+      <span class="fg-nav-label">Overview</span>
+      <a href="../index.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</a>
+      <span class="fg-nav-label">Identity</span>
+      <a href="../about.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>About</a>
+      <a href="../resume.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Resume</a>
+      <span class="fg-nav-label">Engineering</span>
+      <a href="../projects.html" class="fg-nav-link active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Projects</a>
+      <a href="../blog.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Blog</a>
+      <a href="../daily-learnings.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Daily Learnings</a>
+      <a href="../tech-news.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16l-3-3z"/></svg>Tech News</a>
+      <span class="fg-nav-label">Security</span>
+      <a href="../cve.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>High Priority CVE</a>
+      <a href="../attack-matrix.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/></svg>Attack Matrix</a>
+      <span class="fg-nav-label">More</span>
+      <a href="../tools.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Tools</a>
+      <a href="../movies.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2"/></svg>Movies</a>
+      <a href="../community.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Community</a>
+      <a href="../contact.html" class="fg-nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Contact</a>
     </nav>
-    <div class="sidebar-footer">
-      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle colour theme">
-        <span class="toggle-label">Light mode</span>
-      </button>
+
+    <div class="fg-sidebar-foot">
+      <div class="fg-status-pill">
+        <span class="fg-dot" aria-hidden="true"></span>
+        <span>Available · Hyderabad</span>
+      </div>
+      <div class="fg-foot-row">
+        <a class="fg-icon-btn" href="https://linkedin.com/in/mohdazam193" target="_blank" rel="noopener" title="LinkedIn">in</a>
+        <a class="fg-icon-btn" href="https://github.com/mohdazam193" target="_blank" rel="noopener" title="GitHub">gh</a>
+        <a class="fg-icon-btn" href="../contact.html" title="Contact">@</a>
+        <button class="fg-theme-btn" id="fg-theme-toggle" aria-label="Toggle colour theme">
+          <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/></svg>
+          <span class="toggle-label">Light</span>
+        </button>
+      </div>
     </div>
   </aside>
 
-  <main class="main">
-    <div class="poc-wrap">
-      <div class="page-header">
-        <a href="../projects.html" class="btn btn-outline btn-sm" style="margin-bottom:var(--sp-4);">&larr; Back to Projects</a>
-        <div class="page-eyebrow">DEVSECOPS &middot; AUTOMATION POC</div>
-        <h1 class="page-title">Automated Vulnerability Remediation Pipeline</h1>
-        <p style="margin-top:var(--sp-2);">End-to-end, guardrail-protected workflow that filters advisories strictly to the <code>codexrelic.com</code> stack, patches safely on an isolated branch, validates on UAT, and opens a human-reviewed PR for promotion across <code>main &rarr; stage &rarr; prod</code>.</p>
+  <!-- ═══ MAIN ════════════════════════════════════════ -->
+  <div class="fg-main">
+    <header class="fg-topbar">
+      <div class="fg-breadcrumb">
+        <a href="../index.html">codexrelic</a>
+        <span>/</span>
+        <a href="../projects.html">projects</a>
+        <span>/</span>
+        <strong>auto-vuln-remediation</strong>
       </div>
+      <div class="fg-topbar-right">
+        <span class="fg-shimmer" style="padding:4px 10px;">
+          <span class="fg-dot" style="width:6px;height:6px;"></span>
+          <span class="fg-shimmer-text">SLO 99.998% · 4/4 TLS</span>
+        </span>
+        <a href="../resume.html" class="fg-btn fg-btn-primary">View Resume &rarr;</a>
+      </div>
+    </header>
 
-      <section class="poc-card">
-        <h2 style="font-size:1.15rem;margin-bottom:var(--sp-3);">End-to-End Architecture</h2>
-        <div class="poc-svg-box">
-          <svg viewBox="0 0 900 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Automated Vulnerability Remediation Architecture Diagram">
-            <defs>
-              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M0 1L10 5L0 9z" fill="var(--c-accent)"/>
-              </marker>
-            </defs>
-            <!-- Connector arrows -->
-            <line x1="145" y1="65" x2="178" y2="65" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
-            <line x1="322" y1="65" x2="355" y2="65" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
-            <line x1="499" y1="65" x2="532" y2="65" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
-            <line x1="676" y1="65" x2="709" y2="65" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
-            <line x1="782" y1="100" x2="782" y2="132" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
-            <line x1="709" y1="168" x2="545" y2="168" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
-            <line x1="380" y1="168" x2="210" y2="168" stroke="var(--c-accent)" stroke-width="2" marker-end="url(#arr)"/>
+    <main class="main" id="main-content">
+      <div class="poc-wrap">
+        <section class="poc-hero">
+          <a href="../projects.html" class="fg-btn" style="height:32px;font-size:0.78rem;">&larr; Back to Projects</a>
+          <span class="fg-badge fg-badge-teal">DevSecOps &middot; Automation POC</span>
+          <h1 class="poc-hero-title">Automated Vulnerability Remediation Pipeline</h1>
+          <p class="poc-hero-desc">
+            End-to-end, guardrail-protected workflow that filters advisories strictly to the <code>codexrelic.com</code> stack, patches safely on an isolated branch, validates on UAT, and opens a human-reviewed PR for promotion across <code>main &rarr; stage &rarr; prod</code>.
+          </p>
+        </section>
 
-            <!-- Row 1 -->
-            <rect x="12" y="30" width="133" height="70" rx="8" fill="var(--c-card)" stroke="var(--c-border)" stroke-width="1.5"/>
-            <text x="78" y="58" text-anchor="middle" fill="var(--c-accent)" font-family="monospace" font-size="11" font-weight="700">1. SCAN</text>
-            <text x="78" y="77" text-anchor="middle" fill="var(--c-text)" font-size="11">OSV + CISA KEV</text>
+        <section class="poc-card">
+          <h2>End-to-End Architecture</h2>
+          <div class="poc-svg-box">
+            <svg viewBox="0 0 900 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Automated Vulnerability Remediation Architecture Diagram">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M0 1L10 5L0 9z" fill="var(--fg-accent)"/>
+                </marker>
+              </defs>
+              <line x1="145" y1="65" x2="178" y2="65" stroke="var(--fg-accent)" stroke-width="2" marker-end="url(#arr)"/>
+              <line x1="322" y1="65" x2="355" y2="65" stroke="var(--fg-accent)" stroke-width="2" marker-end="url(#arr)"/>
+              <line x1="499" y1="65" x2="532" y2="65" stroke="var(--fg-accent)" stroke-width="2" marker-end="url(#arr)"/>
+              <line x1="676" y1="65" x2="709" y2="65" stroke="var(--fg-accent)" stroke-width="2" marker-end="url(#arr)"/>
+              <line x1="782" y1="100" x2="782" y2="132" stroke="var(--fg-accent)" stroke-width="2" marker-end="url(#arr)"/>
+              <line x1="709" y1="168" x2="545" y2="168" stroke="var(--fg-accent)" stroke-width="2" marker-end="url(#arr)"/>
+              <line x1="380" y1="168" x2="210" y2="168" stroke="var(--fg-accent)" stroke-width="2" marker-end="url(#arr)"/>
 
-            <rect x="180" y="30" width="142" height="70" rx="8" fill="var(--c-card)" stroke="var(--c-border)" stroke-width="1.5"/>
-            <text x="251" y="58" text-anchor="middle" fill="var(--c-accent)" font-family="monospace" font-size="11" font-weight="700">2. FILTER</text>
-            <text x="251" y="77" text-anchor="middle" fill="var(--c-text)" font-size="11">requirements &amp; Alpine</text>
+              <rect x="12" y="30" width="133" height="70" rx="8" fill="var(--fg-card)" stroke="var(--fg-border-strong)" stroke-width="1.5"/>
+              <text x="78" y="58" text-anchor="middle" fill="var(--fg-accent)" font-family="monospace" font-size="11" font-weight="700">1. SCAN</text>
+              <text x="78" y="77" text-anchor="middle" fill="var(--fg-text)" font-size="11">OSV + CISA KEV</text>
 
-            <rect x="357" y="30" width="142" height="70" rx="8" fill="var(--c-card)" stroke="var(--c-amber)" stroke-width="1.5"/>
-            <text x="428" y="58" text-anchor="middle" fill="var(--c-amber)" font-family="monospace" font-size="11" font-weight="700">3. GUARDRAILS</text>
-            <text x="428" y="77" text-anchor="middle" fill="var(--c-text)" font-size="11">Patch/Minor &middot; Cap 2</text>
+              <rect x="180" y="30" width="142" height="70" rx="8" fill="var(--fg-card)" stroke="var(--fg-border-strong)" stroke-width="1.5"/>
+              <text x="251" y="58" text-anchor="middle" fill="var(--fg-accent)" font-family="monospace" font-size="11" font-weight="700">2. FILTER</text>
+              <text x="251" y="77" text-anchor="middle" fill="var(--fg-text)" font-size="11">requirements &amp; Alpine</text>
 
-            <rect x="534" y="30" width="142" height="70" rx="8" fill="var(--c-card)" stroke="var(--c-border)" stroke-width="1.5"/>
-            <text x="605" y="58" text-anchor="middle" fill="var(--c-accent)" font-family="monospace" font-size="11" font-weight="700">4. BRANCH &amp; FIX</text>
-            <text x="605" y="77" text-anchor="middle" fill="var(--c-text)" font-size="11">sec/auto-fix-*</text>
+              <rect x="357" y="30" width="142" height="70" rx="8" fill="var(--fg-card)" stroke="var(--fg-amber)" stroke-width="1.5"/>
+              <text x="428" y="58" text-anchor="middle" fill="var(--fg-amber)" font-family="monospace" font-size="11" font-weight="700">3. GUARDRAILS</text>
+              <text x="428" y="77" text-anchor="middle" fill="var(--fg-text)" font-size="11">Patch/Minor &middot; Cap 2</text>
 
-            <rect x="711" y="30" width="142" height="70" rx="8" fill="var(--c-card)" stroke="var(--c-green)" stroke-width="1.5"/>
-            <text x="782" y="58" text-anchor="middle" fill="var(--c-green)" font-family="monospace" font-size="11" font-weight="700">5. VERIFY</text>
-            <text x="782" y="77" text-anchor="middle" fill="var(--c-text)" font-size="11">pip &middot; flake8 &middot; compile</text>
+              <rect x="534" y="30" width="142" height="70" rx="8" fill="var(--fg-card)" stroke="var(--fg-border-strong)" stroke-width="1.5"/>
+              <text x="605" y="58" text-anchor="middle" fill="var(--fg-accent)" font-family="monospace" font-size="11" font-weight="700">4. BRANCH &amp; FIX</text>
+              <text x="605" y="77" text-anchor="middle" fill="var(--fg-text)" font-size="11">sec/auto-fix-*</text>
 
-            <!-- Row 2 -->
-            <rect x="711" y="134" width="142" height="68" rx="8" fill="var(--c-card)" stroke="var(--c-accent)" stroke-width="1.5"/>
-            <text x="782" y="162" text-anchor="middle" fill="var(--c-accent)" font-family="monospace" font-size="11" font-weight="700">6. UAT SMOKE</text>
-            <text x="782" y="180" text-anchor="middle" fill="var(--c-text)" font-size="11">HTTP &amp; /api/cves</text>
+              <rect x="711" y="30" width="142" height="70" rx="8" fill="var(--fg-card)" stroke="var(--fg-green)" stroke-width="1.5"/>
+              <text x="782" y="58" text-anchor="middle" fill="var(--fg-green)" font-family="monospace" font-size="11" font-weight="700">5. VERIFY</text>
+              <text x="782" y="77" text-anchor="middle" fill="var(--fg-text)" font-size="11">pip &middot; flake8 &middot; compile</text>
 
-            <rect x="382" y="134" width="162" height="68" rx="8" fill="var(--c-card)" stroke="var(--c-green)" stroke-width="1.5"/>
-            <text x="463" y="162" text-anchor="middle" fill="var(--c-green)" font-family="monospace" font-size="11" font-weight="700">7. OPEN ADO PR</text>
-            <text x="463" y="180" text-anchor="middle" fill="var(--c-text)" font-size="11">Attach Evidence &rarr; main</text>
+              <rect x="711" y="134" width="142" height="68" rx="8" fill="var(--fg-card)" stroke="var(--fg-accent)" stroke-width="1.5"/>
+              <text x="782" y="162" text-anchor="middle" fill="var(--fg-accent)" font-family="monospace" font-size="11" font-weight="700">6. UAT SMOKE</text>
+              <text x="782" y="180" text-anchor="middle" fill="var(--fg-text)" font-size="11">HTTP &amp; /api/cves</text>
 
-            <rect x="12" y="134" width="196" height="68" rx="8" fill="var(--c-card)" stroke="var(--c-border-accent)" stroke-width="1.5"/>
-            <text x="110" y="162" text-anchor="middle" fill="var(--c-accent)" font-family="monospace" font-size="11" font-weight="700">8. HUMAN PROMOTION</text>
-            <text x="110" y="180" text-anchor="middle" fill="var(--c-text)" font-size="11">main &rarr; stage &rarr; prod</text>
-          </svg>
-        </div>
-      </section>
+              <rect x="382" y="134" width="162" height="68" rx="8" fill="var(--fg-card)" stroke="var(--fg-green)" stroke-width="1.5"/>
+              <text x="463" y="162" text-anchor="middle" fill="var(--fg-green)" font-family="monospace" font-size="11" font-weight="700">7. OPEN ADO PR</text>
+              <text x="463" y="180" text-anchor="middle" fill="var(--fg-text)" font-size="11">Attach Evidence &rarr; main</text>
 
-      <section class="poc-card">
-        <h2 style="font-size:1.15rem;margin-bottom:var(--sp-3);">Built-In Guardrails</h2>
-        <table class="poc-table">
-          <thead>
-            <tr><th>Control</th><th>Policy</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Branch Protection</td><td>Never pushes directly to <code>main</code>, <code>stage</code>, or <code>prod</code>; only creates <code>sec/auto-fix-*</code> branches.</td></tr>
-            <tr><td>Allowlisted Files</td><td>Only edits <code>src/requirements.txt</code> and <code>docker/Dockerfile</code>; unexpected diffs abort the run.</td></tr>
-            <tr><td>SemVer Safety</td><td>Auto-patches <strong>patch &amp; minor</strong> fixes for CRITICAL/HIGH/KEV; flags major bumps for manual review.</td></tr>
-            <tr><td>Anti-Spam &amp; Cap</td><td>Deduplicates against open ADO PRs and caps automated PRs at <strong>2 per run</strong>.</td></tr>
-            <tr><td>Kill Switch</td><td><code>AUTO_REMEDIATE_ENABLED=false</code> switches instantly to read-only scan &amp; report mode.</td></tr>
-          </tbody>
-        </table>
-      </section>
+              <rect x="12" y="134" width="196" height="68" rx="8" fill="var(--fg-card)" stroke="var(--fg-accent)" stroke-width="1.5"/>
+              <text x="110" y="162" text-anchor="middle" fill="var(--fg-accent)" font-family="monospace" font-size="11" font-weight="700">8. HUMAN PROMOTION</text>
+              <text x="110" y="180" text-anchor="middle" fill="var(--fg-text)" font-size="11">main &rarr; stage &rarr; prod</text>
+            </svg>
+          </div>
+        </section>
 
-      <section class="poc-card">
-        <h2 style="font-size:1.15rem;margin-bottom:var(--sp-2);">Verified Dry-Run Output</h2>
-        <pre class="poc-pre">Scanned 13 packages | actionable=2 | auto_fixes=1 | manual_review=1
-[DRY-RUN] PyJWT: 2.15.1 -&gt; 2.16.0          (HIGH + CISA KEV -> auto-PR)
+        <section class="poc-card">
+          <h2>Built-In Guardrails</h2>
+          <table class="poc-table">
+            <thead>
+              <tr><th>Control</th><th>Policy</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Branch Protection</td><td>Never pushes directly to <code>main</code>, <code>stage</code>, or <code>prod</code>; only creates <code>sec/auto-fix-*</code> branches.</td></tr>
+              <tr><td>Allowlisted Files</td><td>Only edits <code>src/requirements.txt</code> and <code>docker/Dockerfile</code>; unexpected diffs abort the run.</td></tr>
+              <tr><td>SemVer Safety</td><td>Auto-patches <strong>patch &amp; minor</strong> fixes for CRITICAL/HIGH/KEV; flags major bumps for manual review.</td></tr>
+              <tr><td>Anti-Spam &amp; Cap</td><td>Deduplicates against open ADO PRs and caps automated PRs at <strong>2 per run</strong>.</td></tr>
+              <tr><td>Kill Switch</td><td><code>AUTO_REMEDIATE_ENABLED=false</code> switches instantly to read-only scan &amp; report mode.</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="poc-card">
+          <h2>Verified Dry-Run Output</h2>
+          <pre class="poc-pre">Scanned 13 packages | actionable=2 | auto_fixes=1 | manual_review=1
+[DRY-RUN] PyJWT: 2.15.1 -&gt; 2.16.0          (HIGH + CISA KEV -&gt; auto-PR)
 [FLAGGED] fastapi: 0.168.3 -&gt; 2.0.0        (major_version_bump_requires_human_review)
 [IGNORED] urllib3: LOW severity            (below CRITICAL/HIGH threshold)</pre>
-        <div class="poc-grid">
-          <div class="poc-item"><strong>Scanner &amp; Filter</strong><code>automation/08-auto-vuln-remediation/scan_and_filter.py</code></div>
-          <div class="poc-item"><strong>Guardrailed Patcher</strong><code>automation/08-auto-vuln-remediation/apply_fix.py</code></div>
-          <div class="poc-item"><strong>UAT Smoke Checks</strong><code>automation/08-auto-vuln-remediation/uat_smoke_test.py</code></div>
-          <div class="poc-item"><strong>ADO Pipeline &amp; PR Bot</strong><code>ci-cd/docker/azure-pipelines-auto-remediate.yml</code></div>
-        </div>
-      </section>
-    </div>
-  </main>
+          <div class="poc-grid">
+            <div class="poc-item"><strong>Scanner &amp; Filter</strong><code>automation/08-auto-vuln-remediation/scan_and_filter.py</code></div>
+            <div class="poc-item"><strong>Guardrailed Patcher</strong><code>automation/08-auto-vuln-remediation/apply_fix.py</code></div>
+            <div class="poc-item"><strong>UAT Smoke Checks</strong><code>automation/08-auto-vuln-remediation/uat_smoke_test.py</code></div>
+            <div class="poc-item"><strong>ADO Pipeline &amp; PR Bot</strong><code>ci-cd/docker/azure-pipelines-auto-remediate.yml</code></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="fg-footer">
+      <span>&copy; 2026 Mohd Azam &middot; <span class="fg-version">codexrelic.com v1.0.0</span></span>
+      <div class="fg-footer-links">
+        <a href="../resume.html">Resume</a>
+        <a href="../blog.html">Blog</a>
+        <a href="../cve.html">CVE Intel</a>
+        <a href="../attack-matrix.html">Attack Matrix</a>
+        <a href="../movies.html">Movies</a>
+        <a href="../community.html">Community</a>
+        <a href="../contact.html">Contact</a>
+        <a href="../admin/login.html" style="color:var(--fg-accent);">Admin</a>
+      </div>
+    </footer>
+  </div>
 </div>
 <script src="../assets/js/main.js?v=codexrelic.com v1.0.0"></script>
+<script src="../assets/js/forge-v3.js?v=3.3.0"></script>
 </body>
 </html>
