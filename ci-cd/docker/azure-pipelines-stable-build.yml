@@ -1,38 +1,26 @@
-name: $(majorVersion).$(minorVersion).$(patchVersion)
+parameters:
+  - name: releaseVersion
+    displayName: "Stable Release Version (e.g. 1.0.0)"
+    type: string
+    default: "1.0.0"
 
-# Triggers only when commits land on the main branch
-trigger:
-  branches:
-    include:
-      - main
-  paths:
-    include:
-      - src/**
-      - docker/**
-      - kubernetes/**
-      - ci-cd/docker/**
-    exclude:
-      - iac/**
-      - docs/**
-      - old/**
-      - README.md
+name: ${{ parameters.releaseVersion }}
 
-pr: none # Do not build pull requests to prevent intermediate/noise builds
+# Manual trigger ONLY — only explicitly approved stable builds are pushed to CloudRepo
+trigger: none
+pr: none
 
 pool:
   vmImage: "ubuntu-26.04"
 
 variables:
-  # 3-Point Semantic Versioning: Major.Minor.Patch
-  # Patch auto-increments with $[counter(format('{0}.{1}', variables['majorVersion'], variables['minorVersion']), 1)]
-  majorVersion: "1"
-  minorVersion: "0"
-  patchVersion: $[counter(format('{0}.{1}', variables['majorVersion'], variables['minorVersion']), 1)]
+  releaseVersion: ${{ parameters.releaseVersion }}
 
   # CloudRepo Container Registry Configuration
   cloudRepoRegistryUrl: "codexrelic.mycloudrepo.io"
+  cloudRepoRepository: "codexrelic"
   imageRepository: "codexrelic-api"
-  fullImageName: "$(cloudRepoRegistryUrl)/$(imageRepository)"
+  fullImageName: "$(cloudRepoRegistryUrl)/repositories/$(cloudRepoRepository)/$(imageRepository)"
 
   # Azure DevOps Service Connection (Docker Registry connection configured with CloudRepo URL)
   dockerRegistryServiceConnection: "cloudrepo-connection"
@@ -50,12 +38,20 @@ stages:
         displayName: "Static Analysis, Security & ARM64 Build"
         steps:
           - script: |
+              VERSION="$(releaseVersion)"
               echo "=========================================="
-              echo "Evaluating Stable Build Version: $(Build.BuildNumber)"
+              echo "Validating Stable Release Version: ${VERSION}"
               echo "Registry Target: $(fullImageName)"
-              echo "Major: $(majorVersion) | Minor: $(minorVersion) | Patch: $(patchVersion)"
               echo "=========================================="
-            displayName: "Print Semantic Version & Registry"
+
+              # Enforce strict 3-point SemVer pattern: MAJOR.MINOR.PATCH (e.g. 1.0.0)
+              if ! echo "${VERSION}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+                echo "##vso[task.logissue type=error]Invalid stable version '${VERSION}'. Stable builds must follow strict 3-point SemVer pattern: MAJOR.MINOR.PATCH (e.g., 1.0.0, 1.0.1, 2.0.0)."
+                exit 1
+              fi
+
+              echo "Version pattern check PASSED: ${VERSION}"
+            displayName: "Validate SemVer Pattern & Registry"
 
           - task: Cache@2
             displayName: "Cache Python Pip Packages"

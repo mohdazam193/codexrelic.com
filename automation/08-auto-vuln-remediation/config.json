@@ -1,0 +1,27 @@
+{
+  "project_name": "codexrelic.com",
+  "requirements_file": "src/requirements.txt",
+  "dockerfile": "docker/Dockerfile",
+  "allowlisted_files": [
+    "src/requirements.txt",
+    "docker/Dockerfile"
+  ],
+  "severity_threshold": [
+    "CRITICAL",
+    "HIGH"
+  ],
+  "include_cisa_kev": true,
+  "allow_major_upgrades": false,
+  "max_prs_per_run": 2,
+  "branch_prefix": "sec/auto-fix-",
+  "target_branch": "main",
+  "uat_base_url": "https://uat.codexrelic.com",
+  "uat_health_paths": [
+    "/",
+    "/api/cves",
+    "/attack-matrix.html"
+  ],
+  "ignored_advisories": [],
+  "osv_api_url": "https://api.osv.dev/v1/querybatch",
+  "cisa_kev_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+}

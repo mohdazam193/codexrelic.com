@@ -1,0 +1,123 @@
+# Automated Vulnerability Management & Remediation Pipeline (POC)
+# Full workflow documentation: docs/AUTO_VULN_REMEDIATION_WORKFLOW.md
+#
+# Guardrails:
+# - Kill switch: set AUTO_REMEDIATE_ENABLED=false to run scan-only mode.
+# - Never pushes directly to main, stage, or prod.
+# - Only edits allowlisted files (src/requirements.txt, docker/Dockerfile).
+# - Only auto-patches CRITICAL / HIGH / CISA KEV with non-major fixes (max 2 PRs/run).
+
+trigger: none
+pr: none
+
+schedules:
+  - cron: "0 3 * * *" # Daily scan at 03:00 UTC
+    displayName: "Daily Stack-Filtered Vulnerability Check"
+    branches:
+      include:
+        - main
+    always: true
+
+pool:
+  vmImage: "ubuntu-26.04"
+
+variables:
+  AUTO_REMEDIATE_ENABLED: "true" # Kill switch: "false" = scan & report only
+  CONFIG_PATH: "automation/08-auto-vuln-remediation/config.json"
+
+steps:
+  - checkout: self
+    persistCredentials: true
+
+  - script: |
+      set -euo pipefail
+      echo "Scanning codexrelic.com stack against OSV + CISA KEV..."
+      python3 automation/08-auto-vuln-remediation/scan_and_filter.py \
+        --config "$(CONFIG_PATH)" \
+        --out-json "$(Agent.TempDirectory)/vuln-plan.json" \
+        --out-md "$(Agent.TempDirectory)/vuln-report.md"
+
+      cat "$(Agent.TempDirectory)/vuln-report.md"
+
+      FIX_COUNT=$(python3 -c "import json; print(len(json.load(open('$(Agent.TempDirectory)/vuln-plan.json')).get('auto_fixes', [])))")
+      echo "##vso[task.setvariable variable=FIX_COUNT]${FIX_COUNT}"
+      echo "Safe auto-fixes detected: ${FIX_COUNT}"
+    displayName: "1. Scan & Filter Advisories for Our Stack"
+
+  - task: PublishPipelineArtifact@1
+    inputs:
+      targetPath: "$(Agent.TempDirectory)/vuln-report.md"
+      artifact: "vuln-scan-report"
+      publishLocation: "pipeline"
+    displayName: "Publish Vulnerability Report Artifact"
+
+  - script: |
+      set -euo pipefail
+      BRANCH_DATE=$(date -u +%Y%m%d-%H%M)
+      FIX_BRANCH="sec/auto-fix-${BRANCH_DATE}"
+      git checkout -b "${FIX_BRANCH}"
+
+      python3 automation/08-auto-vuln-remediation/apply_fix.py \
+        --config "$(CONFIG_PATH)" \
+        --plan "$(Agent.TempDirectory)/vuln-plan.json"
+
+      # Verify no files outside allowlist were touched
+      CHANGED=$(git diff --name-only)
+      echo "Modified files: ${CHANGED}"
+      for f in $CHANGED; do
+        if [[ "$f" != "src/requirements.txt" && "$f" != "docker/Dockerfile" ]]; then
+          echo "##vso[task.logissue type=error]Guardrail violation: unexpected file modified: $f"
+          exit 1
+        fi
+      done
+
+      if [ -z "${CHANGED}" ]; then
+        echo "No actual diff generated; skipping branch/PR."
+        echo "##vso[task.setvariable variable=HAS_FIX_DIFF]false"
+        exit 0
+      fi
+
+      echo "##vso[task.setvariable variable=FIX_BRANCH]${FIX_BRANCH}"
+      echo "##vso[task.setvariable variable=HAS_FIX_DIFF]true"
+    condition: and(succeeded(), eq(variables['AUTO_REMEDIATE_ENABLED'], 'true'), gt(variables['FIX_COUNT'], '0'))
+    displayName: "2. Create Branch & Apply Allowlisted Fix"
+
+  - script: |
+      set -euo pipefail
+      echo "precedence ::ffff:0:0/96  100" | sudo tee -a /etc/gai.conf >/dev/null || true
+      python3 -m pip install --prefer-binary --no-compile --default-timeout=45 --retries 3 -r src/requirements.txt flake8
+      python3 -m flake8 src/ --count --select=E9,F63,F7,F82 --show-source --statistics
+      python3 -m compileall -q src/api src/server.py
+    condition: and(succeeded(), eq(variables['HAS_FIX_DIFF'], 'true'))
+    displayName: "3. Verify Dependency Resolution & Code Integrity"
+
+  - script: |
+      set -euo pipefail
+      git config user.name "codexrelic-sec-bot"
+      git config user.email "sec-bot@codexrelic.com"
+      git add src/requirements.txt docker/Dockerfile 2>/dev/null || git add src/requirements.txt
+      git commit -m "fix(sec): automated vulnerability remediation ($(FIX_BRANCH))"
+      git push origin "$(FIX_BRANCH)"
+    condition: and(succeeded(), eq(variables['HAS_FIX_DIFF'], 'true'))
+    displayName: "4. Push Remediation Branch"
+
+  - script: |
+      set -euo pipefail
+      python3 automation/08-auto-vuln-remediation/uat_smoke_test.py \
+        --config "$(CONFIG_PATH)" \
+        --out-json "$(Agent.TempDirectory)/uat-smoke-report.json"
+    condition: and(succeeded(), eq(variables['HAS_FIX_DIFF'], 'true'))
+    displayName: "5. Run UAT Smoke & Health Checks"
+
+  - script: |
+      set -euo pipefail
+      python3 automation/08-auto-vuln-remediation/open_ado_pr.py \
+        --source-branch "$(FIX_BRANCH)" \
+        --target-branch "main" \
+        --title "fix(sec): automated vulnerability remediation ($(FIX_BRANCH))" \
+        --report-md "$(Agent.TempDirectory)/vuln-report.md" \
+        --uat-report "$(Agent.TempDirectory)/uat-smoke-report.json"
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+    condition: and(succeeded(), eq(variables['HAS_FIX_DIFF'], 'true'))
+    displayName: "6. Open Pull Request to main (with Evidence)"
