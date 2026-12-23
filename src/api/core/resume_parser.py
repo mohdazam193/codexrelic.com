@@ -22,8 +22,15 @@ SECTION_HEADERS = {
 
 
 def extract_text_from_pdf(contents: bytes) -> str:
-    """Extract readable text from PDF bytes using pypdf."""
-    from pypdf import PdfReader
+    """Extract readable text from PDF bytes (optional pypdf dependency).
+
+    pypdf@7.4.2 currently has an unpatched HIGH advisory
+    (SNYK-PYTHON-PYPDF-24636147), so it is kept optional until patched.
+    """
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        return ""
 
     reader = PdfReader(io.BytesIO(contents))
     pages: list[str] = []
