@@ -10,6 +10,7 @@ from api.core.config import BASE_DIR, APP_ENV, AWS_S3_BUCKET
 from api.core.database import db, DB_CONNECTED
 from api.core.security import get_current_user, login_limiter, create_jwt, JWT_EXPIRE_HOURS
 from api.core.storage import s3_client
+from api.core.resume_parser import extract_text_from_pdf, parse_resume_text
 from api.tasks.visitor_digest import _now_local, get_visits_for_date, send_daily_visitor_digest
 
 router = APIRouter()
@@ -147,8 +148,53 @@ async def upload_resume(file: UploadFile = File(...)):
     except ClientError as e:
         logger.error(f"S3 Upload failed: {e}")
         raise HTTPException(status_code=500, detail="Failed to upload file to Object Storage.")
-        
-    return {"status": "success", "message": f"Successfully uploaded {object_name} to OCI Object Storage!"}
+
+    parsed = None
+    if ext.lower() == "pdf":
+        try:
+            raw_text = extract_text_from_pdf(contents)
+            if raw_text:
+                parsed = parse_resume_text(raw_text, filename=file.filename)
+                if DB_CONNECTED and db is not None:
+                    db.get_collection("resumes").replace_one(
+                        {"_id": "current"},
+                        {"_id": "current", **parsed},
+                        upsert=True,
+                    )
+        except Exception as exc:
+            logger.warning(f"Resume PDF parsing skipped: {exc}")
+
+    return {
+        "status": "success",
+        "message": f"Uploaded {object_name}" + (" and parsed to website." if parsed else "."),
+        "parsed": parsed,
+    }
+
+
+@router.get("/api/resume")
+def get_published_resume():
+    if not DB_CONNECTED or db is None:
+        return {"source": "static", "data": None}
+    doc = db.get_collection("resumes").find_one({"_id": "current"}, {"_id": 0})
+    if not doc:
+        return {"source": "static", "data": None}
+    return {"source": "db", "data": doc}
+
+
+@router.put("/api/admin/resume/data", dependencies=[Depends(get_current_user)])
+async def save_resume_data(request: Request):
+    if not DB_CONNECTED or db is None:
+        raise HTTPException(status_code=500, detail="Database is unreachable.")
+    payload = await request.json()
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Expected a JSON object.")
+    payload["updated_at"] = datetime.utcnow().isoformat() + "Z"
+    db.get_collection("resumes").replace_one(
+        {"_id": "current"},
+        {"_id": "current", **payload},
+        upsert=True,
+    )
+    return {"status": "success", "message": "Published resume data updated.", "data": payload}
 
 @router.get("/content/resume/{filename}")
 async def download_resume(filename: str):
